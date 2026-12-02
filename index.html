@@ -1,0 +1,4464 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>iVAT Autoform — ระบบคำนวณภาษีมูลค่าเพิ่ม(ย้อนหลัง) อัตโนมัติ & แบบฟอร์ม ภ.พ.30</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://unpkg.com/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-page: #f4f8fc;
+      --bg-card: #ffffff;
+      --bg-header: #1e3a8a;
+      --bg-sub: #eff6ff;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border-color: #cbd5e1;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+    }
+    body.theme-mint {
+      --bg-page: #f2fbf8;
+      --bg-card: #ffffff;
+      --bg-header: #065f46;
+      --bg-sub: #ecfdf5;
+      --text-main: #064e3b;
+      --text-muted: #374151;
+      --border-color: #a7f3d0;
+      --accent: #059669;
+      --accent-hover: #047857;
+    }
+    body.theme-sand {
+      --bg-page: #fdfbf7;
+      --bg-card: #ffffff;
+      --bg-header: #78350f;
+      --bg-sub: #fef3c7;
+      --text-main: #292524;
+      --text-muted: #57534e;
+      --border-color: #e7e5e4;
+      --accent: #b45309;
+      --accent-hover: #92400e;
+    }
+    body.theme-slate {
+      --bg-page: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-header: #1e293b;
+      --bg-sub: #f1f5f9;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border-color: #cbd5e1;
+      --accent: #334155;
+      --accent-hover: #0f172a;
+    }
+    body.theme-lavender {
+      --bg-page: #f7f6fc;
+      --bg-card: #ffffff;
+      --bg-header: #3730a3;
+      --bg-sub: #eef2ff;
+      --text-main: #1e1b4b;
+      --text-muted: #4b5563;
+      --border-color: #c7d2fe;
+      --accent: #4f46e5;
+      --accent-hover: #4338ca;
+    }
+
+    * { box-sizing: border-box; border-radius: 2px !important; }
+    body {
+      font-family: 'Sarabun', sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      margin: 0;
+    }
+    .app-header { background-color: var(--bg-header); color: #ffffff; }
+    .card-box {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+    }
+    .sub-panel {
+      background-color: var(--bg-sub);
+      border: 1px solid var(--border-color);
+    }
+    .btn-primary {
+      background-color: var(--accent);
+      color: #ffffff;
+      border: 1px solid var(--accent);
+      transition: background-color 0.15s;
+    }
+    .btn-primary:hover { background-color: var(--accent-hover); }
+    .btn-outline {
+      background-color: #ffffff;
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      transition: background-color 0.15s;
+    }
+    .btn-outline:hover { background-color: var(--bg-sub); }
+    .input-box {
+      border: 1px solid var(--border-color);
+      background-color: #ffffff;
+      color: var(--text-main);
+      padding: 0.45rem 0.65rem;
+      font-size: 0.95rem;
+      width: 100%;
+    }
+    .input-box:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: -1px;
+    }
+    table.vat-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    table.vat-table th, table.vat-table td {
+      border: 1px solid var(--border-color);
+      padding: 0.45rem 0.6rem;
+    }
+    table.vat-table th {
+      background-color: var(--bg-sub);
+      font-weight: 700;
+      text-align: center;
+    }
+    tr.row-vat-active {
+      background-color: #FEE2E2 !important;
+    }
+    tr.row-vat-active td {
+      border-color: #fca5a5;
+    }
+    tr.row-deleted {
+      background-color: #f1f5f9 !important;
+      color: #94a3b8;
+      text-decoration: line-through;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 1rem;
+    }
+    .modal-backdrop.open { display: flex; }
+    .pp30-sheet {
+      background: #ffffff;
+      color: #000000;
+      border: 1.5px solid #000000;
+      font-family: 'Sarabun', sans-serif;
+      font-size: 13px;
+      line-height: 1.35;
+    }
+    .pp30-sheet td, .pp30-sheet th {
+      border: 1px solid #000000;
+      padding: 4px 6px;
+    }
+    .digit-box {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 24px;
+      border: 1px solid #000000;
+      font-weight: 700;
+      font-size: 13px;
+      background: #fff;
+    }
+    @media print {
+      body * { visibility: hidden; }
+      #pp30Modal, #pp30Modal * { visibility: visible; }
+      #pp30Modal { position: static; background: none; padding: 0; }
+      .no-print { display: none !important; }
+    }
+  
+    /* Dimensional Depth & Balanced Proportions Layer */
+    .app-header {
+      background: linear-gradient(135deg, var(--bg-header) 0%, var(--accent-hover) 100%);
+      box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.16), inset 0 -1px 0 rgba(255, 255, 255, 0.14);
+    }
+    .card-box {
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 18px -6px rgba(15, 23, 42, 0.08);
+      border-top: 2px solid var(--accent);
+      transition: box-shadow 0.2s ease, transform 0.2s ease;
+    }
+    .card-box:hover {
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06), 0 12px 24px -8px rgba(15, 23, 42, 0.11);
+    }
+    .sub-panel {
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .btn-primary, .btn-outline {
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    }
+    .btn-primary:active, .btn-outline:active {
+      transform: translateY(1px);
+    }
+    .section-kicker {
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .kpi-tile {
+      position: relative;
+      overflow: hidden;
+      border-top: 3px solid var(--accent);
+      box-shadow: 0 2px 8px -3px rgba(15, 23, 42, 0.08);
+    }
+    table.vat-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      box-shadow: inset 0 -1px 0 var(--border-color);
+    }
+    table.vat-table tbody tr:hover:not(.row-deleted):not(.row-vat-active) {
+      background-color: var(--bg-sub);
+    }
+
+  
+    @keyframes logoFloat {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-2px) rotate(-1.5deg); }
+    }
+    @keyframes logoPulseRing {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.35), 0 4px 10px rgba(15, 23, 42, 0.22); }
+      50% { box-shadow: 0 0 0 5px rgba(255, 255, 255, 0), 0 6px 14px rgba(15, 23, 42, 0.28); }
+    }
+    .brand-logo-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      background: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%);
+      color: var(--bg-header);
+      font-weight: 800;
+      padding: 0.35rem 0.75rem;
+      border: 1.5px solid rgba(255, 255, 255, 0.9);
+      animation: logoFloat 3.4s ease-in-out infinite, logoPulseRing 2.8s ease-in-out infinite;
+    }
+    .brand-logo-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .brand-logo-badge { animation: none; }
+    }
+
+    /* === Gemini Visual Refinement: Proportions, Luxury Logo, Button Micro-Interactions & Blended Themes === */
+    :root {
+      --bg-page: #f4f8fc;
+      --bg-card: #ffffff;
+      --bg-header: #1e3a8a;
+      --bg-header-end: #1d4ed8;
+      --bg-sub: #eff6ff;
+      --bg-blend: rgba(37, 99, 235, 0.06);
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border-color: #cbd5e1;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --gold-sheen: #f59e0b;
+    }
+    body.theme-sky {
+      --bg-page: linear-gradient(180deg, #eef5ff 0%, #f4f8fc 45%, #e8f1fb 100%);
+      --bg-card: #ffffff;
+      --bg-header: #0f2557;
+      --bg-header-end: #1d4ed8;
+      --bg-sub: #eff6ff;
+      --bg-blend: rgba(59, 130, 246, 0.07);
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border-color: #bfdbfe;
+      --accent: #2563eb;
+      --accent-hover: #1e40af;
+      --gold-sheen: #f59e0b;
+    }
+    body.theme-mint {
+      --bg-page: linear-gradient(180deg, #e8fbf4 0%, #f2fbf8 48%, #e2f5ee 100%);
+      --bg-card: #ffffff;
+      --bg-header: #064e3b;
+      --bg-header-end: #0d9488;
+      --bg-sub: #ecfdf5;
+      --bg-blend: rgba(13, 148, 136, 0.07);
+      --text-main: #064e3b;
+      --text-muted: #374151;
+      --border-color: #99f6e4;
+      --accent: #059669;
+      --accent-hover: #0f766e;
+      --gold-sheen: #eab308;
+    }
+    body.theme-sand {
+      --bg-page: linear-gradient(180deg, #fef7e8 0%, #fdfbf7 48%, #f8efe0 100%);
+      --bg-card: #ffffff;
+      --bg-header: #78350f;
+      --bg-header-end: #b45309;
+      --bg-sub: #fef3c7;
+      --bg-blend: rgba(217, 119, 6, 0.07);
+      --text-main: #292524;
+      --text-muted: #57534e;
+      --border-color: #fde68a;
+      --accent: #b45309;
+      --accent-hover: #92400e;
+      --gold-sheen: #d97706;
+    }
+    body.theme-slate {
+      --bg-page: linear-gradient(180deg, #eef2f7 0%, #f8fafc 48%, #e6edf5 100%);
+      --bg-card: #ffffff;
+      --bg-header: #1e293b;
+      --bg-header-end: #3b5275;
+      --bg-sub: #f1f5f9;
+      --bg-blend: rgba(51, 65, 85, 0.07);
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border-color: #cbd5e1;
+      --accent: #334155;
+      --accent-hover: #0f172a;
+      --gold-sheen: #eab308;
+    }
+    body.theme-lavender {
+      --bg-page: linear-gradient(180deg, #f2efff 0%, #f7f6fc 48%, #eae6fc 100%);
+      --bg-card: #ffffff;
+      --bg-header: #312e81;
+      --bg-header-end: #6d28d9;
+      --bg-sub: #eef2ff;
+      --bg-blend: rgba(109, 40, 217, 0.07);
+      --text-main: #1e1b4b;
+      --text-muted: #4b5563;
+      --border-color: #c7d2fe;
+      --accent: #4f46e5;
+      --accent-hover: #5b21b6;
+      --gold-sheen: #f59e0b;
+    }
+
+    body {
+      background: var(--bg-page);
+      min-height: 100vh;
+    }
+
+    /* Distinct proportional rhythm across sections */
+    main.max-w-7xl {
+      padding-top: 1.5rem !important;
+      padding-bottom: 2.25rem !important;
+    }
+    main.max-w-7xl > section.card-box {
+      padding: 1.35rem 1.5rem !important;
+      background: linear-gradient(180deg, #ffffff 0%, var(--bg-blend) 100%);
+    }
+    #kpiStrip > div.card-box {
+      padding: 1rem 1.1rem !important;
+      background: linear-gradient(145deg, #ffffff 65%, var(--bg-sub) 100%);
+    }
+    footer#calculationSummaryFooter.card-box {
+      padding: 1.35rem 1.5rem !important;
+      background: linear-gradient(135deg, #ffffff 0%, var(--bg-sub) 100%);
+    }
+
+    /* Blended Header & Luxury Animated Logo */
+    .app-header {
+      background: linear-gradient(125deg, var(--bg-header) 0%, var(--accent-hover) 52%, var(--bg-header-end) 100%) !important;
+      box-shadow: 0 6px 20px -4px rgba(15, 23, 42, 0.22), inset 0 -1px 0 rgba(255, 255, 255, 0.18);
+    }
+    @keyframes luxuryLogoDrift {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-2px) scale(1.015); }
+    }
+    @keyframes luxuryShimmerSweep {
+      0% { transform: translateX(-140%) skewX(-22deg); }
+      65%, 100% { transform: translateX(260%) skewX(-22deg); }
+    }
+    .brand-logo-badge {
+      position: relative !important;
+      overflow: hidden !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 0.6rem !important;
+      background: linear-gradient(135deg, #ffffff 0%, #f8fafc 55%, #fef3c7 140%) !important;
+      color: var(--bg-header) !important;
+      font-weight: 800 !important;
+      padding: 0.42rem 0.85rem !important;
+      border: 1.5px solid rgba(255, 255, 255, 0.95) !important;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.22), 0 0 0 1px rgba(245, 158, 11, 0.35) !important;
+      animation: luxuryLogoDrift 3.6s ease-in-out infinite !important;
+    }
+    .brand-logo-badge::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 45%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.75), transparent);
+      animation: luxuryShimmerSweep 4.2s ease-in-out infinite;
+      pointer-events: none;
+    }
+    .brand-logo-icon {
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      width: 24px !important;
+      height: 24px !important;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--bg-header-end) 100%) !important;
+      color: #ffffff !important;
+      font-size: 13px !important;
+      font-weight: 800 !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 2px 6px rgba(15, 23, 42, 0.2) !important;
+    }
+
+    /* Subtle tactile micro-effects on every button */
+    button, [role="button"], label.cursor-pointer {
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.18s ease,
+                  background-color 0.18s ease,
+                  border-color 0.18s ease,
+                  filter 0.18s ease !important;
+    }
+    button:hover:not(:disabled), [role="button"]:hover, label.cursor-pointer:hover {
+      transform: translateY(-1.5px);
+      box-shadow: 0 4px 10px -2px rgba(15, 23, 42, 0.16);
+      filter: brightness(1.03);
+    }
+    button:active:not(:disabled), [role="button"]:active, label.cursor-pointer:active {
+      transform: translateY(0.5px) scale(0.985) !important;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12) !important;
+    }
+    header button.w-4 {
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease !important;
+    }
+    header button.w-4:hover {
+      transform: scale(1.22) translateY(-1px) !important;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.75) !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .brand-logo-badge, .brand-logo-badge::after { animation: none !important; }
+      button, [role="button"], label.cursor-pointer { transition: none !important; transform: none !important; }
+    }
+  </style>
+</head>
+<body class="theme-sky">
+  <!-- Top Header -->
+  <header class="app-header border-b border-slate-700 px-4 py-3 sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="brand-logo-badge" aria-label="iVAT Autoform Logo">
+          <span class="brand-logo-icon">✓</span>
+          <span class="text-base md:text-lg tracking-tight">iVAT Autoform</span>
+        </div>
+        <div>
+          <h1 class="text-base md:text-lg font-bold leading-tight">iVAT Autoform — ระบบคำนวณภาษีมูลค่าเพิ่ม(ย้อนหลัง) อัตโนมัติ & จัดทำแบบ ภ.พ.30</h1>
+          <p class="text-xs text-blue-100">ตรวจสอบเกณฑ์ 1.8 ล้านบาท คำนวณภาษี VAT 7% เบี้ยปรับ 200% เงินเพิ่ม 1.5%/เดือน และกรอกแบบ ภ.พ.30 · ผู้พัฒนาระบบ: นายเจษฎา ลิ้มเจริญ ลสก.322768 สส.บัวใหญ่ สท.นม.1</p>
+        </div>
+      </div>
+
+      <!-- Theme Switcher & Quick Actions -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="flex items-center gap-1 bg-white/10 px-2 py-1 border border-white/25 text-xs">
+          <span class="mr-1 font-semibold">ธีมสี:</span>
+          <button onclick="setTheme('theme-sky')" title="Sky & Soft Navy" class="w-4 h-4 bg-sky-200 border border-white cursor-pointer"></button>
+          <button onclick="setTheme('theme-mint')" title="Mint & Emerald" class="w-4 h-4 bg-emerald-200 border border-white cursor-pointer"></button>
+          <button onclick="setTheme('theme-sand')" title="Warm Sand & Amber" class="w-4 h-4 bg-amber-200 border border-white cursor-pointer"></button>
+          <button onclick="setTheme('theme-slate')" title="Cool Slate" class="w-4 h-4 bg-slate-300 border border-white cursor-pointer"></button>
+          <button onclick="setTheme('theme-lavender')" title="Soft Lavender" class="w-4 h-4 bg-indigo-200 border border-white cursor-pointer"></button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-7xl mx-auto px-4 py-5 md:px-6 space-y-5">
+    <!-- Central Database Sync & Optimistic Concurrency Control Bar (Hidden UI, Auto-Sync Active) -->
+    <section id="centralSyncPanel" class="hidden card-box p-3.5 space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+        <div>
+          <div class="section-kicker">Central Database & Concurrency Guard</div>
+          <h2 class="font-bold text-sm md:text-base">ฐานข้อมูลกลาง (Google Sheets via Google Apps Script) — ป้องกันการบันทึกทับกันข้ามเครื่อง</h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span id="syncStatusBadge" class="px-2.5 py-1 bg-slate-100 text-slate-800 border border-slate-300 font-bold">
+            สถานะ: พร้อมใช้งาน (โหมดออฟไลน์/ยังไม่เชื่อมชีตกลาง)
+          </span>
+          <span id="syncRevBadge" class="px-2 py-1 bg-blue-50 text-blue-900 border border-blue-200 font-mono">
+            Rev: #0
+          </span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end text-xs">
+        <div class="md:col-span-5">
+          <label class="block font-bold mb-1">URL ของ Google Apps Script (ฐานข้อมูลกลาง Google Sheets)</label>
+          <input type="text" id="centralSheetUrlInput" placeholder="https://script.google.com/macros/s/.../exec"
+            onchange="onCentralUrlChange(this.value)" class="input-box font-mono text-xs" />
+        </div>
+        <div class="md:col-span-3">
+          <label class="block font-bold mb-1">รหัสเคส / เลขผู้เสียภาษี (Case Key)</label>
+          <input type="text" id="centralCaseKeyInput" placeholder="เว้นว่างเพื่อใช้เลขผู้เสียภาษี 13 หลัก"
+            onchange="onCentralCaseKeyChange(this.value)" class="input-box font-mono text-xs" />
+        </div>
+        <div class="md:col-span-4 flex flex-wrap items-center gap-1.5">
+          <button id="btnCentralPull" onclick="pullFromCentralSheet(false)" class="btn-outline font-bold px-3 py-1.5 cursor-pointer">
+            ดึงข้อมูลล่าสุด
+          </button>
+          <button id="btnCentralPush" onclick="pushToCentralSheet(false)" class="btn-primary font-bold px-3 py-1.5 cursor-pointer">
+            บันทึกลงชีตกลาง
+          </button>
+          <button id="btnCentralAutoPoll" onclick="toggleCentralAutoSync()" class="btn-outline font-bold px-2.5 py-1.5 cursor-pointer">
+            Auto-Sync: ปิด
+          </button>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 pt-0.5">
+        <div id="syncAuditInfo">เครื่องผู้ใช้งาน: <span id="clientDeviceIdLabel" class="font-mono font-bold">-</span> · อัปเดตล่าสุด: <span id="lastSyncedAtLabel">-</span></div>
+        <button onclick="openAppsScriptSetupModal()" class="text-blue-700 hover:underline font-bold cursor-pointer">
+          ดูโค้ด Google Apps Script สำหรับสร้างชีตกลาง (มีระบบล็อกเวอร์ชัน/ตรวจสอบการทับกัน)
+        </button>
+      </div>
+    </section>
+    <!-- Navigation Tabs & Calculation Reference Date -->
+    <div class="card-box p-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap gap-2">
+        <button id="tabBtnCalc" onclick="switchTab('calc')" class="btn-primary font-bold px-4 py-2 text-sm cursor-pointer">
+          1. ตารางบันทึกรายได้และคำนวณภาษีรายปี
+        </button>
+        <button id="tabBtnSummary" onclick="switchTab('summary')" class="btn-outline font-bold px-4 py-2 text-sm cursor-pointer">
+          2. สรุปการชำระภาษีทั้งหมด
+        </button>
+        <button id="btnBatchPP30Main" onclick="generateAllPP30Batch()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2 text-sm border border-emerald-700 cursor-pointer shadow-sm">
+          สร้างแบบ ภ.พ.30 ทั้งหมด (PDF รวมทุกเดือน)
+        </button>
+      </div>
+
+      <!-- Calculation Reference Date (Buddhist Era) -->
+      <div class="flex flex-wrap items-center gap-2 sub-panel px-3 py-1.5">
+        <span class="text-xs font-bold">คำนวณเบี้ยปรับ/เงินเพิ่ม ณ วันที่ (พ.ศ.):</span>
+        <select id="calcDay" onchange="onCalcDateChange()" class="border border-slate-300 bg-white px-2 py-1 text-xs font-bold"></select>
+        <select id="calcMonth" onchange="onCalcDateChange()" class="border border-slate-300 bg-white px-2 py-1 text-xs font-bold"></select>
+        <select id="calcYearBE" onchange="onCalcDateChange()" class="border border-slate-300 bg-white px-2 py-1 text-xs font-bold"></select>
+        <button onclick="resetCalcDateToday()" class="btn-outline text-xs px-2 py-1 font-semibold cursor-pointer">วันนี้</button>
+      </div>
+    </div>
+
+    <!-- Taxpayer Basic Info (5 Required Fields + Branch) -->
+    <section class="card-box p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2 mb-3">
+        <div><div class="section-kicker">Taxpayer Profile & Signatory</div><h2 class="font-bold text-base md:text-lg">ข้อมูลพื้นฐานผู้เสียภาษี (สำหรับกรอกแบบ ภ.พ.30 อัตโนมัติ)</h2></div>
+        <div class="flex items-center gap-2 text-xs">
+          <span id="templateStatusBadge" class="px-2 py-0.5 bg-amber-100 text-amber-900 border border-amber-300 font-semibold">
+            แม่แบบ PDF: ใช้ฟอร์มมาตรฐานในตัว (อัปโหลด pp30_300160.pdf ได้ในหน้าแบบฟอร์ม)
+          </span>
+          <button onclick="fetchPP30FromDriveScript(DEFAULT_DRIVE_SCRIPT_URL, false)" class="bg-blue-600 hover:bg-blue-500 text-white px-2.5 py-1 font-bold cursor-pointer">ซิงก์แบบ ภ.พ.30 จาก Drive</button>
+          <button onclick="loadDemoData()" class="btn-outline px-2.5 py-1 font-semibold cursor-pointer">เติมข้อมูลตัวอย่าง</button>
+          <button onclick="resetBlankRecord()" class="btn-outline px-2.5 py-1 text-rose-700 font-semibold cursor-pointer">ล้างข้อมูลใหม่</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 text-sm">
+        <div class="md:col-span-3">
+          <label class="block text-xs font-bold mb-1">1. เลขประจำตัวผู้เสียภาษีอากร (13 หลัก)</label>
+          <input type="text" id="taxIdInput" maxlength="13" placeholder="เช่น 0105564012345" oninput="syncProfileFromInputs()" class="input-box font-mono" />
+        </div>
+        <div class="md:col-span-2">
+          <label class="block text-xs font-bold mb-1">สาขาที่ (5 หลัก)</label>
+          <input type="text" id="branchInput" maxlength="5" placeholder="00000" oninput="syncProfileFromInputs()" class="input-box font-mono" />
+        </div>
+        <div class="md:col-span-3">
+          <label class="block text-xs font-bold mb-1">2. ชื่อ - สกุล (ผู้มีอำนาจลงนามในแบบ ภ.พ.30)</label>
+          <input type="text" id="taxpayerNameInput" placeholder="เช่น นายสมชาย ใจดี" oninput="syncProfileFromInputs()" class="input-box" />
+        </div>
+        <div class="md:col-span-4">
+          <label class="block text-xs font-bold mb-1">3. ชื่อสถานประกอบการ</label>
+          <input type="text" id="businessNameInput" placeholder="เช่น ร้านสมชายการค้า / สถานประกอบการตัวอย่าง" oninput="syncProfileFromInputs()" class="input-box" />
+        </div>
+        <div class="md:col-span-6">
+          <label class="block text-xs font-bold mb-1">4. ที่อยู่ (ระบบแยก เลขที่ หมู่ ซอย ถนน ตำบล อำเภอ จังหวัด รหัสไปรษณีย์ ลงช่อง ภ.พ.30 อัตโนมัติ)</label>
+          <input type="text" id="addressInput" placeholder="เช่น เลขที่ 99/12 หมู่ 4 ซอยลาดพร้าว 71 ถนนลาดพร้าว แขวงสะพานสอง เขตวังทองหลาง กรุงเทพมหานคร 10310" oninput="syncProfileFromInputs()" class="input-box" />
+        </div>
+        <div class="md:col-span-3">
+          <label class="block text-xs font-bold mb-1">5. หมายเลขโทรศัพท์</label>
+          <input type="text" id="phoneInput" placeholder="เช่น 02-555-0199" oninput="syncProfileFromInputs()" class="input-box" />
+        </div>
+        <div class="md:col-span-12">
+          <label class="block text-xs font-bold mb-1">6. ประเภทกิจการ</label>
+          <input type="text" id="businessTypeInput" placeholder="เช่น ขายปลีกสินค้าออนไลน์ / ให้บริการ" oninput="syncProfileFromInputs()" class="input-box" />
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 1: Yearly Revenue & VAT Tables -->
+    <section id="viewCalc" class="space-y-4">
+      <div class="card-box p-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="font-bold text-sm">จัดการปีภาษี (พ.ศ. เชื่อมติดกัน):</span>
+          <button onclick="addPreviousYear()" class="btn-outline text-xs font-bold px-3 py-1.5 cursor-pointer">+ เพิ่มปีก่อนหน้า</button>
+          <button onclick="addNextYear()" class="btn-primary text-xs font-bold px-3 py-1.5 cursor-pointer">+ เพิ่มปีถัดไป</button>
+          <button onclick="removeEdgeYear('first')" class="btn-outline text-xs text-rose-700 font-semibold px-2.5 py-1.5 cursor-pointer">- ลบปีบนสุด</button>
+          <button onclick="removeEdgeYear('last')" class="btn-outline text-xs text-rose-700 font-semibold px-2.5 py-1.5 cursor-pointer">- ลบปีล่างสุด</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-bold">ช่องทางรายได้:</span>
+          <button onclick="addIncomeChannel()" class="btn-outline text-xs font-bold px-3 py-1.5 cursor-pointer">+ เพิ่มช่องรายได้</button>
+        </div>
+      </div>
+
+      <!-- KPI Overview Strip -->
+      <div id="kpiStrip" class="grid grid-cols-2 md:grid-cols-5 gap-3"></div>
+
+      <!-- Stacked Tax Years Container -->
+      <div id="yearsContainer" class="space-y-5"></div>
+
+      <!-- Footer: สรุปผลการคำนวณ -->
+      <footer id="calculationSummaryFooter" class="card-box p-4 bg-slate-50"></footer>
+    </section>
+
+    <!-- TAB 2: Summary of All Tax Payments -->
+    <section id="viewSummary" class="hidden space-y-4">
+      <div class="card-box p-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3 mb-4">
+          <div>
+            <h2 class="font-bold text-lg">สรุปการชำระภาษีมูลค่าเพิ่มทั้งหมด (แยกตามปีภาษี พ.ศ.)</h2>
+            <p class="text-xs text-slate-600">แสดงยอดฐานภาษีที่เกิน 1.8 ล้านบาท ภาษี VAT 7% เบี้ยปรับ 200% เงินเพิ่ม 1.5%/เดือน และยอดเปรียบเทียบกรณีงดเบี้ยปรับ</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="openMonthlyBreakdownModal()" class="btn-outline text-xs font-bold px-3 py-2 cursor-pointer">เปิดใบรายละเอียดรายเดือน</button>
+            <button onclick="generateAllPP30Batch()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-2 border border-emerald-700 cursor-pointer">สร้างแบบ ภ.พ.30 ทั้งหมด</button>
+          </div>
+        </div>
+        <div id="summaryTableContainer" class="overflow-x-auto"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL 1: Monthly VAT Breakdown (Only VAT-Liable Months) -->
+  <div id="monthlyModal" class="modal-backdrop">
+    <div class="card-box w-full max-w-6xl max-h-[92vh] flex flex-col">
+      <div class="app-header px-4 py-3 flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-base">ใบรายละเอียดการคำนวณภาษีแยกรายเดือน (เฉพาะเดือนที่เข้าเกณฑ์ต้องยื่นแบบ ภ.พ.30)</h3>
+          <p class="text-xs text-blue-100">แสดงตั้งแต่เดือนแรกที่รายได้สะสมเกิน 1,800,000 บาท เป็นต้นไป (รวมเดือนไม่มีรายได้ที่มีเบี้ยปรับขั้นต่ำ 1,000 บาท)</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="generateAllPP30Batch()" class="bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-bold px-3 py-1.5 border border-emerald-600 cursor-pointer">สร้างแบบ ภ.พ.30 ทั้งหมด</button>
+          <button onclick="exportMonthlyCSV()" class="bg-white text-slate-900 text-xs font-bold px-3 py-1.5 cursor-pointer">ส่งออก CSV รายเดือน</button>
+          <button onclick="closeModal('monthlyModal')" class="bg-rose-600 text-white text-xs font-bold px-3 py-1.5 cursor-pointer">ปิดหน้าต่าง</button>
+        </div>
+      </div>
+      <div id="monthlyModalBody" class="p-4 overflow-y-auto space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Official PP.30 Form Preview & PDF Export -->
+  <div id="pp30Modal" class="modal-backdrop">
+    <div class="card-box w-full max-w-5xl max-h-[94vh] flex flex-col">
+      <div class="app-header px-4 py-3 flex flex-wrap items-center justify-between gap-2 no-print">
+        <div>
+          <h3 id="pp30ModalTitle" class="font-bold text-base">แบบแสดงรายการภาษีมูลค่าเพิ่ม (ภ.พ.30)</h3>
+          <p class="text-xs text-blue-100">ข้อมูลผู้ประกอบการ เดือนภาษี และตัวเลขข้อ 1–16 ถูกกรอกครบถ้วนพร้อมส่งออกเป็นไฟล์ PDF ต้นฉบับ</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="bg-white text-slate-900 text-xs font-bold px-3 py-1.5 border border-slate-300 cursor-pointer">
+            อัปโหลด pp30_300160.pdf
+            <input type="file" accept="application/pdf" onchange="handleTemplateUpload(event)" class="hidden" />
+          </label>
+          <button onclick="downloadFilledPP30PDF()" class="bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-bold px-3 py-1.5 border border-emerald-600 cursor-pointer">
+            ดาวน์โหลด PDF ภ.พ.30 (กรอกข้อมูลแล้ว)
+          </button>
+          <button onclick="window.print()" class="bg-white text-slate-900 text-xs font-bold px-3 py-1.5 cursor-pointer">พิมพ์</button>
+          <button onclick="closeModal('pp30Modal')" class="bg-rose-600 text-white text-xs font-bold px-3 py-1.5 cursor-pointer">ปิด</button>
+        </div>
+      </div>
+      <div id="pp30ModalBody" class="p-4 overflow-y-auto bg-slate-100"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: PDF Coordinate Calibration Studio (Interactive Mouse Drag + Live Canvas) -->
+  <div id="calibrationModal" class="modal-backdrop">
+    <div class="card-box w-full max-w-6xl max-h-[94vh] flex flex-col">
+      <div class="app-header px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="font-bold text-base">PDF Coordinate Calibration Studio — ตั้งค่าจูนพิกัดแบบฟอร์ม ภ.พ.30</h3>
+          <p class="text-xs text-blue-100">ใช้เมาส์คลิกลากกรอบสีบนหน้าตัวอย่างแบบฟอร์ม ภ.พ.30 หรือใช้ปุ่มเลื่อนละเอียดเพื่อจัดตำแหน่งให้ตรงช่อง 100%</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="resetCalibration()" class="bg-white text-slate-900 text-xs font-bold px-3 py-1.5 cursor-pointer">คืนค่ามาตรฐาน</button>
+          <button onclick="saveCalibration()" class="bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 cursor-pointer">บันทึกพิกัด</button>
+          <button onclick="closeModal('calibrationModal')" class="bg-rose-600 text-white text-xs font-bold px-3 py-1.5 cursor-pointer">ปิด</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 flex-1 overflow-hidden">
+        <!-- Left Controls -->
+        <div class="lg:col-span-4 p-4 border-r border-slate-200 overflow-y-auto space-y-4 bg-white text-xs">
+          <div>
+            <label class="block font-bold mb-1">1. เลือกหมวดที่ต้องการปรับพิกัด (หรือคลิกลากบนภาพ):</label>
+            <select id="calSectionSelect" onchange="renderCalibrationPreview()" class="input-box text-xs font-bold">
+              <option value="global">ภาพรวมทั้งหน้า (Global Offset)</option>
+              <option value="taxId">เลขประจำตัวผู้เสียภาษี 13 หลัก & สาขา</option>
+              <option value="info">ชื่อผู้ประกอบการ & ที่อยู่ & โทรศัพท์</option>
+              <option value="month">สถานะการยื่น & เดือนภาษี & ปี พ.ศ.</option>
+              <option value="table">ตารางคำนวณภาษี (ข้อ 1 - ข้อ 16)</option>
+            </select>
+          </div>
+
+          <div class="sub-panel p-3 space-y-2">
+            <div class="font-bold">2. ปุ่มเลื่อนตำแหน่งละเอียด (Nudge Pad):</div>
+            <div class="grid grid-cols-3 gap-1.5 max-w-[210px] mx-auto text-center">
+              <div></div>
+              <button onclick="nudgeCal(0, 1)" class="btn-outline py-1.5 font-bold cursor-pointer">▲ +1 pt</button>
+              <div></div>
+              <button onclick="nudgeCal(-1, 0)" class="btn-outline py-1.5 font-bold cursor-pointer">◀ -1 pt</button>
+              <button onclick="nudgeCal(0, 0, true)" class="bg-slate-200 py-1.5 font-bold cursor-pointer">0, 0</button>
+              <button onclick="nudgeCal(1, 0)" class="btn-outline py-1.5 font-bold cursor-pointer">+1 pt ▶</button>
+              <div></div>
+              <button onclick="nudgeCal(0, -1)" class="btn-outline py-1.5 font-bold cursor-pointer">▼ -1 pt</button>
+              <div></div>
+            </div>
+            <div class="flex justify-center gap-2 pt-1">
+              <button onclick="nudgeCal(-0.5, 0)" class="btn-outline px-2 py-1 cursor-pointer">X -0.5</button>
+              <button onclick="nudgeCal(0.5, 0)" class="btn-outline px-2 py-1 cursor-pointer">X +0.5</button>
+              <button onclick="nudgeCal(0, 0.5)" class="btn-outline px-2 py-1 cursor-pointer">Y +0.5</button>
+              <button onclick="nudgeCal(0, -0.5)" class="btn-outline px-2 py-1 cursor-pointer">Y -0.5</button>
+            </div>
+          </div>
+
+          <div class="space-y-2 border border-slate-200 p-3">
+            <div class="font-bold">3. ค่าชดเชยพิกัดปัจจุบัน (หน่วย Point):</div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] text-slate-600">แนวนอน (X Offset)</label>
+                <input type="number" step="0.5" id="calXInput" onchange="updateCalFromInputs()" class="input-box font-mono text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-600">แนวตั้ง (Y Offset)</label>
+                <input type="number" step="0.5" id="calYInput" onchange="updateCalFromInputs()" class="input-box font-mono text-xs" />
+              </div>
+            </div>
+            <div class="pt-1">
+              <label class="block text-[11px] text-slate-600">ระยะห่างช่องตัวเลข 13 หลัก (Box Pitch Scale): <span id="pitchValLabel" class="font-bold">1.00</span></label>
+              <input type="range" min="0.90" max="1.10" step="0.005" id="calPitchSlider" oninput="updatePitchFromSlider(this.value)" class="w-full" />
+            </div>
+          </div>
+
+          <div class="border border-slate-200 p-3 space-y-1.5">
+            <div class="font-bold">4. ตัวเลือกการแสดงผล:</div>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" id="calShowGrid" checked onchange="renderCalibrationPreview()" />
+              <span>แสดงเส้นกริดและกรอบลากหมวดข้อมูล</span>
+            </label>
+            <div id="cursorCoordReadout" class="font-mono text-[11px] bg-slate-100 p-2 border border-slate-300">
+              พิกัดเมาส์บนกระดาษ PDF: X = -, Y = -
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Live Canvas Preview -->
+        <div class="lg:col-span-8 bg-slate-200 p-4 overflow-auto flex flex-col items-center">
+          <div class="mb-2 flex items-center gap-3 text-xs bg-white px-3 py-1.5 border border-slate-300 w-full max-w-[640px] justify-between">
+            <span class="font-bold text-slate-700">Live PDF Preview (คลิกและลากกรอบสีเพื่อขยับตำแหน่งได้ทันที)</span>
+            <select id="calZoomSelect" onchange="renderCalibrationPreview()" class="border border-slate-300 px-2 py-0.5 font-bold">
+              <option value="1.0">ซูม 100% (595 pt)</option>
+              <option value="1.2">ซูม 120%</option>
+              <option value="0.85">ซูม 85%</option>
+            </select>
+          </div>
+          <div class="relative border-2 border-slate-400 bg-white shadow-sm">
+            <canvas id="calPreviewCanvas" class="block cursor-move"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    const THAI_MONTHS = [
+      'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
+      'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
+    ];
+    const VAT_THRESHOLD = 1800000;
+    const VAT_RATE = 0.07;
+
+    let appState = {
+      theme: 'theme-sky',
+      calcDate: { day: 1, month: 12, yearBE: 2569 },
+      profile: {
+        taxId: '',
+        branchNo: '',
+        taxpayerName: '',
+        authorizedSigner: '',
+        businessName: '',
+        businessType: '',
+        address: '',
+        phone: ''
+      },
+      channels: [
+        { id: 'ch1', name: 'รายได้หลัก / ขายสินค้า' },
+        { id: 'ch2', name: 'รายได้บริการ / อื่นๆ' }
+      ],
+      years: [createEmptyYear(2569)],
+      calibration: {
+        globalX: 0, globalY: 0,
+        taxIdX: 0, taxIdY: 0,
+        infoX: 0, infoY: 0,
+        monthX: 0, monthY: 0,
+        tableX: 0, tableY: 0,
+        boxPitch: 1.0
+      }
+    };
+
+    const DEFAULT_DRIVE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxqXV5QehK2I64-eUEG5lLkvaK-pOLQZHwK5d281JAcpbLDffFeiB_tHRfyCtBiQU9Q/exec";
+    let templatePdfBytes = null;
+    let cachedThaiFontBytes = null;
+    let currentPP30Payload = null;
+    let dragState = { active: false, section: 'global', startMouseX: 0, startMouseY: 0, initX: 0, initY: 0 };
+
+    function createEmptyYear(yearBE) {
+      const months = [];
+      for (let m = 1; m <= 12; m++) {
+        months.push({
+          month: m,
+          incomes: { ch1: 0, ch2: 0 },
+          deleted: false
+        });
+      }
+      return { yearBE, months };
+    }
+
+    // --- IndexedDB for PP.30 Template PDF Persistence ---
+    function openTemplateDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open('iVAT_PP30_DB', 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains('templates')) {
+            db.createObjectStore('templates');
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveTemplateToIDB(arrayBuffer) {
+      try {
+        const db = await openTemplateDB();
+        const tx = db.transaction('templates', 'readwrite');
+        tx.objectStore('templates').put(arrayBuffer, 'pp30_300160');
+      } catch (e) { console.warn('IDB save failed', e); }
+    }
+
+    async function loadTemplateFromIDB() {
+      try {
+        const db = await openTemplateDB();
+        return new Promise((resolve) => {
+          const tx = db.transaction('templates', 'readonly');
+          const req = tx.objectStore('templates').get('pp30_300160');
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      } catch (e) { return null; }
+    }
+
+
+    function base64ToUint8Array(base64Str) {
+      const clean = String(base64Str || '').replace(/^data:application\/pdf;base64,/, '').replace(/\s+/g, '');
+      const binary = atob(clean);
+      const len = binary.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return bytes;
+    }
+
+    async function fetchPP30FromDriveScript(scriptUrl = DEFAULT_DRIVE_SCRIPT_URL, silent = false) {
+      const targetUrl = String(scriptUrl || DEFAULT_DRIVE_SCRIPT_URL).trim();
+      if (!targetUrl) return false;
+      try {
+        const res = await fetch(targetUrl, { method: 'GET', cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const contentType = res.headers.get('content-type') || '';
+
+        let pdfBytes = null;
+        if (contentType.includes('application/pdf')) {
+          const buf = await res.arrayBuffer();
+          pdfBytes = new Uint8Array(buf);
+        } else {
+          const text = await res.text();
+          try {
+            const json = JSON.parse(text);
+            if (json.base64) {
+              pdfBytes = base64ToUint8Array(json.base64);
+            } else if (json.pdfBase64) {
+              pdfBytes = base64ToUint8Array(json.pdfBase64);
+            } else if (json.error) {
+              throw new Error(json.error);
+            }
+          } catch (jsonErr) {
+            // In case script returns raw base64 string directly
+            if (text && text.trim().length > 100 && !text.trim().startsWith('<')) {
+              pdfBytes = base64ToUint8Array(text.trim());
+            } else {
+              throw jsonErr;
+            }
+          }
+        }
+
+        if (!pdfBytes || pdfBytes.length < 100) {
+          throw new Error('ไม่พบข้อมูลไฟล์ PDF ในการตอบกลับจาก Apps Script');
+        }
+
+        templatePdfBytes = pdfBytes;
+        const copyBuf = pdfBytes.buffer.slice(pdfBytes.byteOffset, pdfBytes.byteOffset + pdfBytes.byteLength);
+        await saveTemplateToIDB(copyBuf);
+        updateTemplateBadge(true, 'Google Drive (อัตโนมัติ)');
+        if (!silent) {
+          showToast('โหลดไฟล์ pp30_300160.pdf จาก Google Drive และบันทึกถาวรเรียบร้อยแล้ว', 'success');
+        }
+        if (document.getElementById('calibrationModal')?.classList.contains('open')) {
+          renderCalibrationPreview();
+        }
+        return true;
+      } catch (err) {
+        if (!silent) {
+          showToast('โหลดจาก Google Drive ไม่สำเร็จ: ' + err.message, 'warn');
+        }
+        return false;
+      }
+    }
+
+    async function handleTemplateUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const buf = await file.arrayBuffer();
+      templatePdfBytes = new Uint8Array(buf);
+      await saveTemplateToIDB(buf);
+      updateTemplateBadge(true);
+      if (document.getElementById('calibrationModal').classList.contains('open')) {
+        renderCalibrationPreview();
+      }
+      showToast('บันทึกไฟล์แม่แบบ pp30_300160.pdf เรียบร้อยแล้ว', 'success');
+    }
+
+    function updateTemplateBadge(hasCustom, sourceLabel = '') {
+      const el = document.getElementById('templateStatusBadge');
+      if (!el) return;
+      if (hasCustom) {
+        el.className = 'px-2 py-0.5 bg-emerald-100 text-emerald-900 border border-emerald-400 font-bold';
+        el.textContent = sourceLabel
+          ? `แม่แบบ PDF: ใช้ไฟล์ pp30_300160.pdf ต้นฉบับจาก ${sourceLabel}`
+          : 'แม่แบบ PDF: เชื่อมต่อไฟล์ pp30_300160.pdf ต้นฉบับแล้ว (พร้อมใช้งาน)';
+      } else {
+        el.className = 'px-2 py-0.5 bg-amber-100 text-amber-900 border border-amber-300 font-semibold';
+        el.textContent = 'แม่แบบ PDF: ใช้ฟอร์มมาตรฐานในตัว (กำลังซิงก์จาก Google Drive หรืออัปโหลดไฟล์ได้)';
+      }
+    }
+
+    // --- Date Helpers (Buddhist Era) ---
+    function initCalcDateDropdowns() {
+      const daySel = document.getElementById('calcDay');
+      const monthSel = document.getElementById('calcMonth');
+      const yearSel = document.getElementById('calcYearBE');
+
+      daySel.innerHTML = Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
+      monthSel.innerHTML = THAI_MONTHS.map((name, i) => `<option value="${i + 1}">${name}</option>`).join('');
+      let yHtml = '';
+      for (let y = 2565; y <= 2575; y++) {
+        yHtml += `<option value="${y}">พ.ศ. ${y}</option>`;
+      }
+      yearSel.innerHTML = yHtml;
+      syncCalcDateUI();
+    }
+
+    function syncCalcDateUI() {
+      document.getElementById('calcDay').value = appState.calcDate.day;
+      document.getElementById('calcMonth').value = appState.calcDate.month;
+      document.getElementById('calcYearBE').value = appState.calcDate.yearBE;
+    }
+
+    function onCalcDateChange() {
+      appState.calcDate = {
+        day: Number(document.getElementById('calcDay').value),
+        month: Number(document.getElementById('calcMonth').value),
+        yearBE: Number(document.getElementById('calcYearBE').value)
+      };
+      renderAll();
+    }
+
+    function resetCalcDateToday() {
+      const now = new Date();
+      appState.calcDate = {
+        day: now.getDate(),
+        month: now.getMonth() + 1,
+        yearBE: now.getFullYear() + 543
+      };
+      syncCalcDateUI();
+      renderAll();
+    }
+
+    function getDueDateAD(yearBE, month) {
+      // ยื่นภายในวันที่ 15 ของเดือนถัดไป
+      let dueYearAD = yearBE - 543;
+      let dueMonth = month + 1; // 1-12 -> next month (13 means Jan next year)
+      if (dueMonth > 12) {
+        dueMonth = 1;
+        dueYearAD += 1;
+      }
+      return new Date(dueYearAD, dueMonth - 1, 15);
+    }
+
+    function calcLateMonths(dueDateAD, calcDateBE) {
+      const calcAD = new Date(calcDateBE.yearBE - 543, calcDateBE.month - 1, calcDateBE.day);
+      if (calcAD <= dueDateAD) return 0;
+      let months = (calcAD.getFullYear() - dueDateAD.getFullYear()) * 12 + (calcAD.getMonth() - dueDateAD.getMonth());
+      if (calcAD.getDate() > dueDateAD.getDate()) {
+        months += 1;
+      }
+      return Math.max(1, months);
+    }
+
+    // --- Core VAT Calculation Engine ---
+    function computeFullTaxSchedule() {
+      const sortedYears = [...appState.years].sort((a, b) => a.yearBE - b.yearBE);
+      let cumulativeIncome = 0;
+      let vatTriggeredEver = false;
+      const computedYears = [];
+
+      for (const yObj of sortedYears) {
+        const rows = [];
+        let yearTotalIncome = 0;
+        let h1IncomeFor94 = 0;
+        let fullYearIncomeFor90 = 0;
+        let yearTaxableBase = 0;
+        let yearVat = 0;
+        let yearPenalty = 0;
+        let yearSurcharge = 0;
+        let yearTotalPayable = 0;
+
+        for (const mObj of yObj.months) {
+          if (mObj.deleted) {
+            rows.push({
+              yearBE: yObj.yearBE,
+              month: mObj.month,
+              deleted: true,
+              monthIncome: 0,
+              cumulativeIncome,
+              isVatLiable: false,
+              isTriggerMonth: false,
+              taxableBase: 0,
+              vatAmount: 0,
+              lateMonths: 0,
+              penalty: 0,
+              surcharge: 0,
+              surchargeCapped: false,
+              totalPayable: 0,
+              totalWaivedPenalty: 0
+            });
+            continue;
+          }
+
+          const monthIncome = appState.channels.reduce((sum, ch) => sum + Number(mObj.incomes[ch.id] || 0), 0);
+          const prevCum = cumulativeIncome;
+          cumulativeIncome += monthIncome;
+
+          let isTriggerMonth = false;
+          let isVatLiable = false;
+          let taxableBase = 0;
+
+          if (!vatTriggeredEver && cumulativeIncome > VAT_THRESHOLD) {
+            vatTriggeredEver = true;
+            isTriggerMonth = true;
+            isVatLiable = true;
+            // ส่วนที่เกิน 1.8 ล้านบาทในเดือนที่ทะลุเกณฑ์
+            taxableBase = Math.max(0, cumulativeIncome - VAT_THRESHOLD);
+          } else if (vatTriggeredEver) {
+            isVatLiable = true;
+            taxableBase = monthIncome;
+          }
+
+          let vatAmount = 0;
+          let lateMonths = 0;
+          let penalty = 0;
+          let surcharge = 0;
+          let surchargeCapped = false;
+
+          if (isVatLiable) {
+            vatAmount = Number((taxableBase * VAT_RATE).toFixed(2));
+            const dueDate = getDueDateAD(yObj.yearBE, mObj.month);
+            lateMonths = calcLateMonths(dueDate, appState.calcDate);
+
+            if (lateMonths > 0) {
+              if (taxableBase === 0 || vatAmount === 0) {
+                // กรณีไม่มีรายได้แต่เข้าเกณฑ์ต้องยื่นแบบ: เบี้ยปรับ 1,000 บาท
+                penalty = 1000;
+                surcharge = 0;
+              } else {
+                // เบี้ยปรับ 200% (ขั้นต่ำ 1,000 บาท)
+                penalty = Math.max(1000, Number((vatAmount * 2.0).toFixed(2)));
+                // เงินเพิ่ม 1.5% ต่อเดือน (จำกัดเพดานไม่เกินยอด VAT)
+                const rawSurcharge = Number((vatAmount * 0.015 * lateMonths).toFixed(2));
+                if (rawSurcharge > vatAmount) {
+                  surcharge = vatAmount;
+                  surchargeCapped = true;
+                } else {
+                  surcharge = rawSurcharge;
+                }
+              }
+            }
+          }
+
+          const totalPayable = Number((vatAmount + penalty + surcharge).toFixed(2));
+          const totalWaivedPenalty = Number((vatAmount + surcharge).toFixed(2));
+
+          yearTotalIncome += monthIncome;
+          fullYearIncomeFor90 += monthIncome;
+          if (mObj.month >= 1 && mObj.month <= 6) {
+            h1IncomeFor94 += monthIncome;
+          }
+          yearTaxableBase += taxableBase;
+          yearVat += vatAmount;
+          yearPenalty += penalty;
+          yearSurcharge += surcharge;
+          yearTotalPayable += totalPayable;
+
+          rows.push({
+            yearBE: yObj.yearBE,
+            month: mObj.month,
+            deleted: false,
+            monthIncome,
+            cumulativeIncome,
+            isVatLiable,
+            isTriggerMonth,
+            taxableBase,
+            vatAmount,
+            lateMonths,
+            penalty,
+            surcharge,
+            surchargeCapped,
+            totalPayable,
+            totalWaivedPenalty
+          });
+        }
+
+        computedYears.push({
+          yearBE: yObj.yearBE,
+          rows,
+          summary: {
+            yearTotalIncome,
+            h1IncomeFor94,
+            fullYearIncomeFor90,
+            yearTaxableBase,
+            yearVat,
+            yearPenalty,
+            yearSurcharge,
+            yearTotalPayable,
+            yearTotalWaived: Number((yearVat + yearSurcharge).toFixed(2))
+          }
+        });
+      }
+
+      return computedYears;
+    }
+
+    // --- UI Rendering ---
+    function fmt(num) {
+      return Number(num || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+
+    function renderCalculationFooter(schedule) {
+      const footerEl = document.getElementById('calculationSummaryFooter');
+      if (!footerEl) return;
+
+      let totalIncome = 0, totalBase = 0, totalVat = 0, totalPenalty = 0, totalSurcharge = 0, totalPayable = 0, totalWaived = 0;
+      let liableMonthsCount = 0;
+      let firstTriggerLabel = 'ยังไม่เกินเกณฑ์ 1,800,000 บาท';
+
+      for (const y of schedule) {
+        totalIncome += y.summary.yearTotalIncome;
+        totalBase += y.summary.yearTaxableBase;
+        totalVat += y.summary.yearVat;
+        totalPenalty += y.summary.yearPenalty;
+        totalSurcharge += y.summary.yearSurcharge;
+        totalPayable += y.summary.yearTotalPayable;
+        totalWaived += y.summary.yearTotalWaived;
+
+        for (const r of y.rows) {
+          if (!r.deleted && r.isVatLiable) {
+            liableMonthsCount += 1;
+            if (r.isTriggerMonth && firstTriggerLabel === 'ยังไม่เกินเกณฑ์ 1,800,000 บาท') {
+              firstTriggerLabel = `${THAI_MONTHS[r.month - 1]} พ.ศ. ${y.yearBE}`;
+            }
+          }
+        }
+      }
+
+      footerEl.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2 mb-3">
+          <div>
+            <div class="section-kicker">Calculation Summary</div>
+            <h3 class="font-bold text-base">สรุปผลการคำนวณ</h3>
+            <div class="text-xs text-slate-600 mt-0.5">ผู้พัฒนาระบบ: <b>นายเจษฎา ลิ้มเจริญ ลสก.322768 สส.บัวใหญ่ สท.นม.1</b></div>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 text-xs text-slate-600">
+            <span>เดือนเริ่มต้นเข้าเกณฑ์ VAT: <b>${escapeHtml(firstTriggerLabel)}</b></span>
+            <span>จำนวนเดือนที่ต้องยื่น ภ.พ.30: <b>${liableMonthsCount}</b> เดือน</span>
+            <button id="btnWorkingPaperPDF" onclick="downloadWorkingPaperPDF()" class="bg-amber-600 hover:bg-amber-500 text-white font-bold px-3.5 py-1.5 text-xs border border-amber-700 cursor-pointer shadow-sm">
+              ดาวน์โหลดกระดาษทำการ PDF
+            </button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+          <div class="sub-panel p-3">
+            <div class="text-slate-600 font-semibold">รายได้รวมทั้งหมด / ฐานภาษี VAT</div>
+            <div class="text-sm font-bold mt-1">รายได้รวม: ${fmt(totalIncome)} บาท</div>
+            <div class="text-sm font-bold text-blue-800 mt-0.5">ฐานภาษีส่วนเกิน: ${fmt(totalBase)} บาท</div>
+          </div>
+          <div class="sub-panel p-3">
+            <div class="text-slate-600 font-semibold">ภาษีมูลค่าเพิ่ม (VAT 7%)</div>
+            <div class="text-base font-bold text-indigo-800 mt-1">${fmt(totalVat)} บาท</div>
+          </div>
+          <div class="sub-panel p-3">
+            <div class="text-slate-600 font-semibold">เบี้ยปรับ (200%) + เงินเพิ่ม (1.5%/ด.)</div>
+            <div class="text-xs font-semibold text-amber-900 mt-1">เบี้ยปรับ: ${fmt(totalPenalty)} บาท</div>
+            <div class="text-xs font-semibold text-amber-900">เงินเพิ่ม: ${fmt(totalSurcharge)} บาท</div>
+          </div>
+          <div class="p-3 bg-rose-50 border border-rose-300">
+            <div class="text-rose-900 font-bold">ยอดรวมที่ต้องชำระ / กรณีงดเบี้ยปรับ</div>
+            <div class="text-base font-bold text-rose-700 mt-1">รวมชำระ: ${fmt(totalPayable)} บาท</div>
+            <div class="text-xs font-bold text-emerald-800 mt-0.5">งดเบี้ยปรับ: ${fmt(totalWaived)} บาท</div>
+          </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-slate-200">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div class="text-xs font-bold text-slate-800">สรุปยอดรายได้แยกตามงวดยื่นภาษีเงินได้บุคคลธรรมดาของแต่ละปีภาษี (พ.ศ.)</div>
+            <div class="text-[11px] text-slate-500">ม.ค.–มิ.ย. สำหรับยื่น <b>ภ.ง.ด.94</b> · ม.ค.–ธ.ค. สำหรับยื่น <b>ภ.ง.ด.90</b></div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+            ${schedule.map((y) => `
+              <div class="bg-white border border-slate-300 p-3 space-y-1.5 shadow-2xs">
+                <div class="font-bold text-sm text-blue-950 border-b border-slate-100 pb-1">ปีภาษี พ.ศ. ${y.yearBE}</div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-slate-600">ม.ค. – มิ.ย. (ยื่น <b>ภ.ง.ด.94</b>):</span>
+                  <span class="font-mono font-bold text-emerald-800">${fmt(y.summary.h1IncomeFor94)} บาท</span>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-slate-600">ม.ค. – ธ.ค. (ยื่น <b>ภ.ง.ด.90</b>):</span>
+                  <span class="font-mono font-bold text-blue-900">${fmt(y.summary.fullYearIncomeFor90)} บาท</span>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAll() {
+      const schedule = computeFullTaxSchedule();
+      renderKPIStrip(schedule);
+      renderYearsTables(schedule);
+      renderSummaryTable(schedule);
+      renderCalculationFooter(schedule);
+      scheduleAutoSyncPush(700);
+    }
+
+    function renderKPIStrip(schedule) {
+      let grandIncome = 0, grandBase = 0, grandVat = 0, grandPenSur = 0, grandTotal = 0;
+      for (const y of schedule) {
+        grandIncome += y.summary.yearTotalIncome;
+        grandBase += y.summary.yearTaxableBase;
+        grandVat += y.summary.yearVat;
+        grandPenSur += (y.summary.yearPenalty + y.summary.yearSurcharge);
+        grandTotal += y.summary.yearTotalPayable;
+      }
+
+      document.getElementById('kpiStrip').innerHTML = `
+        <div class="card-box p-3">
+          <div class="text-xs text-slate-500 font-bold">รายได้รวมทุกปีภาษี</div>
+          <div class="text-lg font-bold mt-0.5">${fmt(grandIncome)} <span class="text-xs font-normal">บาท</span></div>
+        </div>
+        <div class="card-box p-3">
+          <div class="text-xs text-slate-500 font-bold">ฐานภาษีส่วนเกิน 1.8 ล้าน</div>
+          <div class="text-lg font-bold text-blue-700 mt-0.5">${fmt(grandBase)} <span class="text-xs font-normal">บาท</span></div>
+        </div>
+        <div class="card-box p-3">
+          <div class="text-xs text-slate-500 font-bold">ภาษีมูลค่าเพิ่ม (VAT 7%)</div>
+          <div class="text-lg font-bold text-indigo-700 mt-0.5">${fmt(grandVat)} <span class="text-xs font-normal">บาท</span></div>
+        </div>
+        <div class="card-box p-3">
+          <div class="text-xs text-slate-500 font-bold">รวมเบี้ยปรับ + เงินเพิ่ม</div>
+          <div class="text-lg font-bold text-amber-700 mt-0.5">${fmt(grandPenSur)} <span class="text-xs font-normal">บาท</span></div>
+        </div>
+        <div class="card-box p-3 bg-rose-50 border-rose-300">
+          <div class="text-xs text-rose-800 font-bold">รวมต้องชำระทั้งสิ้น</div>
+          <div class="text-lg font-bold text-rose-700 mt-0.5">${fmt(grandTotal)} <span class="text-xs font-normal">บาท</span></div>
+        </div>
+      `;
+    }
+
+    function renderYearsTables(schedule) {
+      const container = document.getElementById('yearsContainer');
+      container.innerHTML = schedule.map((yData) => {
+        const channelHeaders = appState.channels.map((ch, idx) => `
+          <th class="min-w-[145px]">
+            <div class="flex items-center justify-between gap-1">
+              <input type="text" value="${escapeHtml(ch.name)}" onchange="renameChannel('${ch.id}', this.value)"
+                class="bg-transparent font-bold text-xs text-center w-full border-b border-dashed border-slate-400 focus:outline-none" />
+              ${appState.channels.length > 1 ? `<button onclick="removeChannel('${ch.id}')" title="ลบช่องรายได้" class="text-rose-600 font-bold text-xs px-1 cursor-pointer">×</button>` : ''}
+            </div>
+          </th>
+        `).join('');
+
+        const bodyRows = yData.rows.map((r) => {
+          const yearObj = appState.years.find(y => y.yearBE === yData.yearBE);
+          const rawMonth = yearObj.months.find(m => m.month === r.month);
+
+          const channelCells = appState.channels.map((ch) => {
+            const val = rawMonth.incomes[ch.id] || 0;
+            return `
+              <td class="p-1">
+                <input type="number" step="0.01" min="0" value="${val === 0 ? '' : val}" placeholder="0.00"
+                  ${r.deleted ? 'disabled' : ''}
+                  onchange="updateIncome(${yData.yearBE}, ${r.month}, '${ch.id}', this.value)"
+                  class="w-full text-right px-2 py-1 border border-slate-300 bg-white font-mono text-xs focus:outline-blue-600" />
+              </td>
+            `;
+          }).join('');
+
+          const rowClass = r.deleted ? 'row-deleted' : (r.isVatLiable ? 'row-vat-active' : 'bg-white');
+          const statusBadge = r.deleted
+            ? '<span class="text-[11px] px-1.5 py-0.5 bg-slate-200 text-slate-600">ยกเว้นเดือนนี้</span>'
+            : r.isTriggerMonth
+              ? '<span class="text-[11px] px-1.5 py-0.5 bg-rose-600 text-white font-bold">เกิน 1.8 ล้าน (เริ่ม VAT)</span>'
+              : r.isVatLiable
+                ? '<span class="text-[11px] px-1.5 py-0.5 bg-rose-100 text-rose-800 border border-rose-300 font-bold">ต้องยื่น ภ.พ.30</span>'
+                : '<span class="text-[11px] text-slate-500">ยังไม่ถึงเกณฑ์</span>';
+
+          return `
+            <tr class="${rowClass}">
+              <td class="font-bold whitespace-nowrap">
+                ${THAI_MONTHS[r.month - 1]} ${yData.yearBE}
+                <div class="mt-0.5">${statusBadge}</div>
+              </td>
+              ${channelCells}
+              <td class="text-right font-mono font-semibold">${fmt(r.monthIncome)}</td>
+              <td class="text-right font-mono font-bold ${r.cumulativeIncome > VAT_THRESHOLD ? 'text-rose-700' : ''}">${fmt(r.cumulativeIncome)}</td>
+              <td class="text-right font-mono">${r.isVatLiable ? fmt(r.taxableBase) : '-'}</td>
+              <td class="text-right font-mono font-bold text-indigo-800">${r.isVatLiable ? fmt(r.vatAmount) : '-'}</td>
+              <td class="text-center font-mono text-xs">${r.isVatLiable ? (r.lateMonths > 0 ? `${r.lateMonths} ด.` : 'ตรงเวลา') : '-'}</td>
+              <td class="text-right font-mono text-amber-800">${r.isVatLiable ? fmt(r.penalty) : '-'}</td>
+              <td class="text-right font-mono text-amber-800">
+                ${r.isVatLiable ? fmt(r.surcharge) : '-'}
+                ${r.surchargeCapped ? '<div class="text-[10px] bg-amber-200 text-amber-900 px-1 font-bold inline-block">เต็มเพดาน VAT</div>' : ''}
+              </td>
+              <td class="text-right font-mono font-bold text-rose-800">${r.isVatLiable ? fmt(r.totalPayable) : '-'}</td>
+              <td class="text-center whitespace-nowrap space-x-1">
+                ${r.isVatLiable && !r.deleted ? `<button onclick="openPP30ForMonth(${yData.yearBE}, ${r.month})" class="btn-primary text-[11px] font-bold px-2 py-1 cursor-pointer">ภ.พ.30</button>` : ''}
+                <button onclick="toggleDeleteMonth(${yData.yearBE}, ${r.month})" class="btn-outline text-[11px] px-2 py-1 cursor-pointer">
+                  ${r.deleted ? 'กู้คืน' : 'ลบ'}
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        return `
+          <div class="card-box overflow-hidden">
+            <div class="app-header px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div class="font-bold text-base">ปีภาษี พ.ศ. ${yData.yearBE} (ค.ศ. ${yData.yearBE - 543})</div>
+              <div class="text-xs flex flex-wrap gap-4">
+                <span>รายได้รวมปีนี้: <b>${fmt(yData.summary.yearTotalIncome)}</b> บาท</span>
+                <span>VAT 7%: <b>${fmt(yData.summary.yearVat)}</b> บาท</span>
+                <span>รวมชำระทั้งสิ้น: <b>${fmt(yData.summary.yearTotalPayable)}</b> บาท</span>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="vat-table">
+                <thead>
+                  <tr>
+                    <th class="min-w-[135px]">เดือน / ปี พ.ศ.</th>
+                    ${channelHeaders}
+                    <th class="min-w-[110px]">รวมรายได้/เดือน</th>
+                    <th class="min-w-[120px]">รายได้สะสม</th>
+                    <th class="min-w-[115px]">ฐานภาษี VAT</th>
+                    <th class="min-w-[105px]">ภาษี VAT 7%</th>
+                    <th class="min-w-[75px]">เกินกำหนด</th>
+                    <th class="min-w-[100px]">เบี้ยปรับ 200%</th>
+                    <th class="min-w-[110px]">เงินเพิ่ม 1.5%/ด.</th>
+                    <th class="min-w-[120px]">รวมที่ต้องชำระ</th>
+                    <th class="min-w-[105px]">จัดการ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${bodyRows}
+                </tbody>
+                <tfoot>
+                  <tr class="bg-slate-100 font-bold">
+                    <td colspan="${appState.channels.length + 1}" class="text-right">รวมยอดประจำปี พ.ศ. ${yData.yearBE}:</td>
+                    <td class="text-right font-mono">${fmt(yData.summary.yearTotalIncome)}</td>
+                    <td class="text-center text-slate-400">-</td>
+                    <td class="text-right font-mono">${fmt(yData.summary.yearTaxableBase)}</td>
+                    <td class="text-right font-mono text-indigo-800">${fmt(yData.summary.yearVat)}</td>
+                    <td class="text-center">-</td>
+                    <td class="text-right font-mono text-amber-800">${fmt(yData.summary.yearPenalty)}</td>
+                    <td class="text-right font-mono text-amber-800">${fmt(yData.summary.yearSurcharge)}</td>
+                    <td class="text-right font-mono text-rose-800">${fmt(yData.summary.yearTotalPayable)}</td>
+                    <td></td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderSummaryTable(schedule) {
+      let sumIncome = 0, sumBase = 0, sumVat = 0, sumPen = 0, sumSur = 0, sumAll = 0, sumWaived = 0;
+
+      const rows = schedule.map((y) => {
+        const s = y.summary;
+        sumIncome += s.yearTotalIncome;
+        sumBase += s.yearTaxableBase;
+        sumVat += s.yearVat;
+        sumPen += s.yearPenalty;
+        sumSur += s.yearSurcharge;
+        sumAll += s.yearTotalPayable;
+        sumWaived += s.yearTotalWaived;
+
+        return `
+          <tr>
+            <td class="text-center font-bold">พ.ศ. ${y.yearBE}</td>
+            <td class="text-right font-mono">${fmt(s.yearTotalIncome)}</td>
+            <td class="text-right font-mono">${fmt(s.yearTaxableBase)}</td>
+            <td class="text-right font-mono font-bold text-indigo-800">${fmt(s.yearVat)}</td>
+            <td class="text-right font-mono text-amber-800">${fmt(s.yearPenalty)}</td>
+            <td class="text-right font-mono text-amber-800">${fmt(s.yearSurcharge)}</td>
+            <td class="text-right font-mono font-bold text-rose-700 bg-rose-50">${fmt(s.yearTotalPayable)}</td>
+            <td class="text-right font-mono font-bold text-emerald-800 bg-emerald-50">${fmt(s.yearTotalWaived)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('summaryTableContainer').innerHTML = `
+        <table class="vat-table">
+          <thead>
+            <tr>
+              <th>ปีภาษี (พ.ศ.)</th>
+              <th>รายได้รวมทั้งปี (บาท)</th>
+              <th>ฐานภาษีที่ต้องเสีย VAT (บาท)</th>
+              <th>ภาษีมูลค่าเพิ่ม 7% (บาท)</th>
+              <th>เบี้ยปรับ 200% (บาท)</th>
+              <th>เงินเพิ่ม 1.5%/เดือน (บาท)</th>
+              <th class="bg-rose-100 text-rose-900">รวมต้องชำระทั้งหมด (บาท)</th>
+              <th class="bg-emerald-100 text-emerald-900">กรณีได้รับอนุมัติงดเบี้ยปรับ (บาท)</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+          <tfoot>
+            <tr class="bg-slate-100 font-bold text-base">
+              <td class="text-center">รวมทั้งสิ้นทุกปี</td>
+              <td class="text-right font-mono">${fmt(sumIncome)}</td>
+              <td class="text-right font-mono">${fmt(sumBase)}</td>
+              <td class="text-right font-mono text-indigo-900">${fmt(sumVat)}</td>
+              <td class="text-right font-mono text-amber-900">${fmt(sumPen)}</td>
+              <td class="text-right font-mono text-amber-900">${fmt(sumSur)}</td>
+              <td class="text-right font-mono text-rose-800 bg-rose-100">${fmt(sumAll)}</td>
+              <td class="text-right font-mono text-emerald-800 bg-emerald-100">${fmt(sumWaived)}</td>
+            </tr>
+          </tfoot>
+        </table>
+        <div class="mt-4 pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs text-slate-600">ผู้พัฒนาระบบ: <b>นายเจษฎา ลิ้มเจริญ ลสก.322768 สส.บัวใหญ่ สท.นม.1</b></div>
+          <button onclick="downloadWorkingPaperPDF()" class="bg-amber-600 hover:bg-amber-500 text-white font-bold px-4 py-2 text-xs border border-amber-700 cursor-pointer shadow-sm">
+            ดาวน์โหลดกระดาษทำการ PDF
+          </button>
+        </div>
+      `;
+    }
+
+    // --- Monthly Breakdown Modal (Strictly VAT-Liable Months) ---
+    function getVATLiableMonthsList() {
+      const schedule = computeFullTaxSchedule();
+      const list = [];
+      for (const y of schedule) {
+        for (const r of y.rows) {
+          if (!r.deleted && r.isVatLiable) {
+            list.push(r);
+          }
+        }
+      }
+      return list;
+    }
+
+    function openMonthlyBreakdownModal() {
+      const liableList = getVATLiableMonthsList();
+      const body = document.getElementById('monthlyModalBody');
+
+      if (liableList.length === 0) {
+        body.innerHTML = `
+          <div class="p-8 text-center border border-slate-300 bg-slate-50">
+            <p class="font-bold text-base text-slate-700">ยังไม่มีเดือนที่รายได้สะสมเกิน 1,800,000 บาท</p>
+            <p class="text-xs text-slate-500 mt-1">เมื่อกรอกรายได้จนยอดสะสมเกิน 1,800,000 บาท ระบบจะแสดงรายการเดือนที่ต้องยื่นแบบ ภ.พ.30 ที่นี่อัตโนมัติ</p>
+          </div>
+        `;
+      } else {
+        const rowsHtml = liableList.map((r) => `
+          <tr class="bg-white hover:bg-blue-50">
+            <td class="font-bold">
+              ${THAI_MONTHS[r.month - 1]} ${r.yearBE}
+              ${r.isTriggerMonth ? '<span class="ml-1 text-[10px] bg-rose-600 text-white px-1.5 py-0.5">เดือนแรกที่เกิน 1.8 ล้าน</span>' : ''}
+            </td>
+            <td class="text-right font-mono">${fmt(r.monthIncome)}</td>
+            <td class="text-right font-mono font-bold">${fmt(r.taxableBase)}</td>
+            <td class="text-right font-mono font-bold text-indigo-800">${fmt(r.vatAmount)}</td>
+            <td class="text-center font-mono">${r.lateMonths > 0 ? r.lateMonths + ' เดือน' : 'ภายในกำหนด'}</td>
+            <td class="text-right font-mono text-amber-800">${fmt(r.penalty)}</td>
+            <td class="text-right font-mono text-amber-800">${fmt(r.surcharge)}</td>
+            <td class="text-right font-mono font-bold text-rose-700">${fmt(r.totalPayable)}</td>
+            <td class="text-center">
+              <button onclick="openPP30ForMonth(${r.yearBE}, ${r.month})" class="btn-primary text-xs font-bold px-3 py-1.5 cursor-pointer">
+                สร้างแบบ ภ.พ.30
+              </button>
+            </td>
+          </tr>
+        `).join('');
+
+        body.innerHTML = `
+          <div class="sub-panel p-3 text-xs flex flex-wrap justify-between gap-2">
+            <div><b>ผู้ประกอบการ:</b> ${escapeHtml(appState.profile.taxpayerName || '-')} | <b>เลขผู้เสียภาษี:</b> ${escapeHtml(appState.profile.taxId || '-')}</div>
+            <div><b>จำนวนเดือนที่เข้าเกณฑ์ยื่น ภ.พ.30:</b> ${liableList.length} เดือน</div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="vat-table">
+              <thead>
+                <tr>
+                  <th>เดือนภาษี (พ.ศ.)</th>
+                  <th>รายได้ในเดือน</th>
+                  <th>ยอดขายที่ต้องเสียภาษี (ข้อ 4)</th>
+                  <th>ภาษีขาย / VAT 7% (ข้อ 5, 8, 11)</th>
+                  <th>สถานะยื่นแบบ</th>
+                  <th>เบี้ยปรับ (ข้อ 14)</th>
+                  <th>เงินเพิ่ม (ข้อ 13)</th>
+                  <th>รวมต้องชำระ (ข้อ 15)</th>
+                  <th>แบบฟอร์ม ภ.พ.30</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      document.getElementById('monthlyModal').classList.add('open');
+    }
+
+    // --- Complete PP.30 Payload Builder (Fixes Incomplete Data Mapping) ---
+    function parseThaiAddress(rawAddress = '') {
+      const text = String(rawAddress || '').trim();
+      const extract = (regex) => {
+        const m = text.match(regex);
+        return m ? m[1].trim() : '';
+      };
+      return {
+        building: extract(/(?:อาคาร|ตึก)\s*([^\s,]+)/),
+        roomNo: extract(/(?:ห้องเลขที่|ห้อง)\s*([^\s,]+)/),
+        floor: extract(/(?:ชั้นที่|ชั้น)\s*([^\s,]+)/),
+        village: extract(/(?:หมู่บ้าน)\s*([^\s,]+)/),
+        houseNo: extract(/(?:เลขที่)\s*([^\s,]+)/) || (text.match(/^(\d+(?:\/\d+)?)/)?.[1] || ''),
+        moo: extract(/(?:หมู่ที่|หมู่|ม\.)\s*(\d+)/),
+        soi: extract(/(?:ตรอก\/ซอย|ซอย|ซ\.)\s*([^\s,]+)/),
+        road: extract(/(?:ถนน|ถ\.)\s*([^\s,]+)/),
+        subdistrict: extract(/(?:ตำบล\/แขวง|ตำบล|แขวง|ต\.)\s*([^\s,]+)/),
+        district: extract(/(?:อำเภอ\/เขต|อำเภอ|เขต|อ\.)\s*([^\s,]+)/),
+        province: extract(/(?:จังหวัด|จ\.)\s*([^\s,\d]+)/),
+        postalCode: (text.match(/(\d{5})\s*$/)?.[1] || '')
+      };
+    }
+
+    function buildCompletePP30Payload(yearBE, monthNum) {
+      const schedule = computeFullTaxSchedule();
+      const yObj = schedule.find(y => y.yearBE === Number(yearBE));
+      const row = yObj?.rows.find(r => r.month === Number(monthNum));
+      if (!row) return null;
+
+      const addrParts = parseThaiAddress(appState.profile.address);
+      const baseSales = Number(row.taxableBase || 0);
+      const vat7 = Number(row.vatAmount || 0);
+      const surcharge = Number(row.surcharge || 0);
+      const penalty = Number(row.penalty || 0);
+      const totalPayable = Number((vat7 + surcharge + penalty).toFixed(2));
+      const isLate = row.lateMonths > 0 || surcharge > 0 || penalty > 0;
+
+      return {
+        taxId: (appState.profile.taxId || '').replace(/\D/g, '').slice(0, 13),
+        branchNo: (appState.profile.branchNo || '').replace(/\D/g, '') ? (appState.profile.branchNo || '').replace(/\D/g, '').padStart(5, '0').slice(0, 5) : '00000',
+        taxpayerName: appState.profile.taxpayerName || '',
+        authorizedSigner: appState.profile.taxpayerName || '',
+        businessName: appState.profile.businessName || '',
+        businessType: appState.profile.businessType || '',
+        addressText: appState.profile.address || '',
+        addressParts: addrParts,
+        postalCode: addrParts.postalCode,
+        phone: appState.profile.phone || '',
+        taxMonth: Number(row.month),
+        taxMonthName: THAI_MONTHS[row.month - 1],
+        taxYearBE: String(row.yearBE),
+        isLate: isLate,
+        lateMonths: row.lateMonths,
+        // All 16 items mapped completely
+        item1: baseSales,
+        item2: 0,
+        item3: 0,
+        item4: baseSales,
+        item5: vat7,
+        item6: 0,
+        item7: 0,
+        item8: vat7,
+        item9: 0,
+        item10: 0,
+        item11: vat7,
+        item12: 0,
+        item13: surcharge,
+        item14: penalty,
+        item15: totalPayable,
+        item16: 0,
+        totalWaivedPenalty: Number(row.totalWaivedPenalty || (vat7 + surcharge)),
+        filingDay: String(appState.calcDate.day),
+        filingMonthName: THAI_MONTHS[appState.calcDate.month - 1],
+        filingYearBE: String(appState.calcDate.yearBE)
+      };
+    }
+
+    function openPP30ForMonth(yearBE, monthNum) {
+      const p = buildCompletePP30Payload(yearBE, monthNum);
+      if (!p) return;
+      currentPP30Payload = p;
+
+      document.getElementById('pp30ModalTitle').textContent = `แบบแสดงรายการภาษีมูลค่าเพิ่ม (ภ.พ.30) — เดือน${p.taxMonthName} พ.ศ. ${p.taxYearBE}`;
+
+      const taxDigits = p.taxId.padEnd(13, ' ').split('').map(d => `<span class="digit-box">${d === ' ' ? '&nbsp;' : d}</span>`).join('');
+      const branchDigits = (p.branchNo || '').padEnd(5, ' ').split('').map(d => `<span class="digit-box">${d === ' ' ? '&nbsp;' : d}</span>`).join('');
+      const postalDigits = (p.postalCode || '').padEnd(5, ' ').split('').map(d => `<span class="digit-box">${d === ' ' ? '&nbsp;' : d}</span>`).join('');
+
+      const splitBS = (val, showZero = false) => {
+        const n = Number(val || 0);
+        if (n === 0 && !showZero) return { b: '', s: '' };
+        const ts = Math.round(n * 100);
+        return {
+          b: Math.floor(ts / 100).toLocaleString('en-US'),
+          s: String(Math.abs(ts % 100)).padStart(2, '0')
+        };
+      };
+
+      const m1 = splitBS(p.item1, true);
+      const m4 = splitBS(p.item4, true);
+      const m5 = splitBS(p.item5, true);
+      const m8 = splitBS(p.item8, true);
+      const m11 = splitBS(p.item11, true);
+      const m13 = splitBS(p.item13, true);
+      const m14 = splitBS(p.item14, true);
+      const m15 = splitBS(p.item15, true);
+
+      const monthCheckGrid = [
+        [1, 4, 7, 10],
+        [2, 5, 8, 11],
+        [3, 6, 9, 12]
+      ].map(rowArr => `
+        <div class="grid grid-cols-4 gap-1 text-xs">
+          ${rowArr.map(m => `
+            <div>${p.taxMonth === m ? '✓' : '☐'} (${m}) ${THAI_MONTHS[m - 1]}</div>
+          `).join('')}
+        </div>
+      `).join('');
+
+      document.getElementById('pp30ModalBody').innerHTML = `
+        <div class="pp30-sheet max-w-4xl mx-auto p-5 shadow-sm space-y-3">
+          <div class="flex justify-between items-start border-b-2 border-black pb-2">
+            <div>
+              <div class="font-bold text-base">กรมสรรพากร (THE REVENUE DEPARTMENT)</div>
+              <div class="text-xs">แบบแสดงรายการภาษีมูลค่าเพิ่มตามประมวลรัษฎากร</div>
+            </div>
+            <div class="text-center">
+              <div class="font-bold text-lg">แบบแสดงรายการภาษีมูลค่าเพิ่ม</div>
+              <div class="text-xs">ตามประมวลรัษฎากร</div>
+            </div>
+            <div class="border-2 border-black px-3 py-1 font-bold text-xl">ภ.พ.30</div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-3 border-b border-black pb-3">
+            <div class="md:col-span-7 space-y-2 border-r border-black pr-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-bold">เลขประจำตัวผู้เสียภาษีอากร:</span>
+                <div class="inline-flex gap-0.5">${taxDigits}</div>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-bold">สาขาที่:</span>
+                <div class="inline-flex gap-0.5">${branchDigits}</div>
+                <span class="text-xs text-slate-600 ml-2">ประเภทกิจการ: <b>${escapeHtml(p.businessType || '-')}</b></span>
+              </div>
+              <div><b>ชื่อผู้ประกอบการ:</b> ${escapeHtml(p.taxpayerName || '-')}</div>
+              <div><b>ชื่อสถานประกอบการ:</b> ${escapeHtml(p.businessName || '-')}</div>
+              <div class="grid grid-cols-3 gap-1 text-xs">
+                <div>อาคาร: <b>${escapeHtml(p.addressParts.building || '-')}</b></div>
+                <div>ห้องเลขที่: <b>${escapeHtml(p.addressParts.roomNo || '-')}</b></div>
+                <div>ชั้นที่: <b>${escapeHtml(p.addressParts.floor || '-')}</b></div>
+                <div>หมู่บ้าน: <b>${escapeHtml(p.addressParts.village || '-')}</b></div>
+                <div>เลขที่: <b>${escapeHtml(p.addressParts.houseNo || '-')}</b></div>
+                <div>หมู่ที่: <b>${escapeHtml(p.addressParts.moo || '-')}</b></div>
+                <div>ตรอก/ซอย: <b>${escapeHtml(p.addressParts.soi || '-')}</b></div>
+                <div class="col-span-2">ถนน: <b>${escapeHtml(p.addressParts.road || '-')}</b></div>
+                <div>ตำบล/แขวง: <b>${escapeHtml(p.addressParts.subdistrict || '-')}</b></div>
+                <div>อำเภอ/เขต: <b>${escapeHtml(p.addressParts.district || '-')}</b></div>
+                <div>จังหวัด: <b>${escapeHtml(p.addressParts.province || '-')}</b></div>
+              </div>
+              <div class="flex flex-wrap items-center gap-3 pt-1">
+                <span>รหัสไปรษณีย์: <span class="inline-flex gap-0.5">${postalDigits}</span></span>
+                <span>โทรศัพท์: <b>${escapeHtml(p.phone || '-')}</b></span>
+              </div>
+            </div>
+
+            <div class="md:col-span-5 space-y-2 text-xs">
+              <div><b>กรณีมีสาขา ยื่นแบบแสดงรายการโดย:</b></div>
+              <div>☐ (1) แยกยื่นเป็นรายสถานประกอบการ &nbsp; ☐ (1.1) สำนักงานใหญ่</div>
+              <div class="border-t border-black pt-1.5 flex justify-between">
+                <span>✓ ยื่นปกติ &nbsp; ☐ ยื่นเพิ่มเติมครั้งที่ .......</span>
+                <span>${p.isLate ? '☐ ภายในกำหนดเวลา &nbsp; ✓ <b>เกินกำหนดเวลา</b>' : '✓ <b>ภายในกำหนดเวลา</b> &nbsp; ☐ เกินกำหนดเวลา'}</span>
+              </div>
+              <div class="border-t border-black pt-1.5">
+                <div class="font-bold mb-1">สำหรับเดือนภาษี พ.ศ. <span class="underline text-sm">${p.taxYearBE}</span></div>
+                ${monthCheckGrid}
+              </div>
+            </div>
+          </div>
+
+          <!-- Tax Calculation Table (Items 1-16) -->
+          <table class="w-full border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-100">
+                <th class="text-left">รายการการคำนวณภาษี</th>
+                <th class="w-28 text-right">บาท (ซ้าย)</th>
+                <th class="w-12 text-center">สต.</th>
+                <th class="w-28 text-right">บาท (ขวา)</th>
+                <th class="w-12 text-center">สต.</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><b>1.</b> ยอดขายในเดือนนี้</td>
+                <td class="text-right font-mono font-bold">${m1.b}</td>
+                <td class="text-center font-mono font-bold">${m1.s}</td>
+                <td class="bg-slate-100"></td>
+                <td class="bg-slate-100"></td>
+              </tr>
+              <tr>
+                <td><b>2.</b> ลบ ยอดขายที่เสียภาษีในอัตราร้อยละ 0 (ถ้ามี)</td>
+                <td class="text-right font-mono"></td>
+                <td class="text-center font-mono"></td>
+                <td class="bg-slate-100"></td>
+                <td class="bg-slate-100"></td>
+              </tr>
+              <tr>
+                <td><b>3.</b> ลบ ยอดขายที่ได้รับยกเว้น (ถ้ามี)</td>
+                <td class="text-right font-mono"></td>
+                <td class="text-center font-mono"></td>
+                <td class="bg-slate-100"></td>
+                <td class="bg-slate-100"></td>
+              </tr>
+              <tr class="bg-blue-50/60">
+                <td><b>4.</b> ยอดขายที่ต้องเสียภาษี (1. - 2. - 3.)</td>
+                <td class="text-right font-mono font-bold">${m4.b}</td>
+                <td class="text-center font-mono font-bold">${m4.s}</td>
+                <td class="bg-slate-100"></td>
+                <td class="bg-slate-100"></td>
+              </tr>
+              <tr class="bg-blue-50/60">
+                <td><b>5.</b> ภาษีขายเดือนนี้</td>
+                <td class="bg-slate-100"></td>
+                <td class="bg-slate-100"></td>
+                <td class="text-right font-mono font-bold">${m5.b}</td>
+                <td class="text-center font-mono font-bold">${m5.s}</td>
+              </tr>
+              <tr>
+                <td><b>6.</b> ยอดซื้อที่มีสิทธินำภาษีซื้อมาหักในการคำนวณภาษีเดือนนี้</td>
+                <td class="text-right font-mono"></td>
+                <td class="text-center font-mono"></td>
+                <td class="bg-slate-100"></td>
+                <td class="bg-slate-100"></td>
+              </tr>
+              <tr>
+                <td><b>7.</b> ภาษีซื้อเดือนนี้ (ตามหลักฐานใบกำกับภาษีของยอดซื้อตาม 6.)</td>
+                <td class="bg-slate-100"></td>
+                <td class="bg-slate-100"></td>
+                <td class="text-right font-mono"></td>
+                <td class="text-center font-mono"></td>
+              </tr>
+              <tr class="bg-blue-50/60">
+                <td><b>8.</b> ภาษีที่ต้องชำระเดือนนี้ (ถ้า 5. มากกว่า 7.)</td>
+                <td class="bg-slate-100"></td>
+                <td class="bg-slate-100"></td>
+                <td class="text-right font-mono font-bold">${m8.b}</td>
+                <td class="text-center font-mono font-bold">${m8.s}</td>
+              </tr>
+              <tr>
+                <td><b>9.</b> ภาษีที่ชำระเกินเดือนนี้ (ถ้า 5. น้อยกว่า 7.)</td>
+                <td class="bg-slate-100"></td>
+                <td class="bg-slate-100"></td>
+                <td class="text-right font-mono"></td>
+                <td class="text-center font-mono"></td>
+              </tr>
+              <tr>
+                <td><b>10.</b> ภาษีที่ชำระเกินยกมา</td>
+                <td class="bg-slate-100"></td>
+                <td class="bg-slate-100"></td>
+                <td class="text-right font-mono"></td>
+                <td class="text-center font-mono"></td>
+              </tr>
+              <tr class="bg-blue-50/60">
+                <td><b>11.</b> ภาษีสุทธิที่ <b>✓ ต้องชำระ</b> (ถ้า 8. มากกว่า 10.)</td>
+                <td class="text-right font-mono font-bold">${m11.b}</td>
+                <td class="text-center font-mono font-bold">${m11.s}</td>
+                <td class="bg-slate-100"></td>
+                <td class="bg-slate-100"></td>
+              </tr>
+              <tr>
+                <td><b>12.</b> ภาษีสุทธิที่ชำระเกิน ((ถ้า 10. มากกว่า 8.) หรือ (9. รวมกับ 10.))</td>
+                <td class="text-right font-mono"></td>
+                <td class="text-center font-mono"></td>
+                <td class="bg-slate-100"></td>
+                <td class="bg-slate-100"></td>
+              </tr>
+              <tr>
+                <td><b>13.</b> เงินเพิ่ม (1.5% ต่อเดือน × ${p.lateMonths} เดือน)</td>
+                <td class="text-right font-mono font-bold text-amber-900">${m13.b}</td>
+                <td class="text-center font-mono font-bold text-amber-900">${m13.s}</td>
+                <td class="bg-slate-100"></td>
+                <td class="bg-slate-100"></td>
+              </tr>
+              <tr>
+                <td><b>14.</b> เบี้ยปรับ (200% / ขั้นต่ำ 1,000 บาท)</td>
+                <td class="text-right font-mono font-bold text-amber-900">${m14.b}</td>
+                <td class="text-center font-mono font-bold text-amber-900">${m14.s}</td>
+                <td class="bg-slate-100"></td>
+                <td class="bg-slate-100"></td>
+              </tr>
+              <tr class="bg-rose-100 font-bold">
+                <td><b>15.</b> รวมภาษี เงินเพิ่ม และเบี้ยปรับที่ต้องชำระ ((11. + 13. + 14.) หรือ (13. + 14. - 12.))</td>
+                <td class="bg-slate-200"></td>
+                <td class="bg-slate-200"></td>
+                <td class="text-right font-mono text-rose-900 text-sm">${m15.b}</td>
+                <td class="text-center font-mono text-rose-900 text-sm">${m15.s}</td>
+              </tr>
+              <tr>
+                <td><b>16.</b> รวมภาษีที่ชำระเกิน หลังคำนวณเงินเพิ่มและเบี้ยปรับแล้ว (12. - 13. - 14.)</td>
+                <td class="bg-slate-100"></td>
+                <td class="bg-slate-100"></td>
+                <td class="text-right font-mono"></td>
+                <td class="text-center font-mono"></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 text-xs">
+            <div class="border border-black p-2.5">
+              <div class="font-bold">การขอคืนภาษี & สรุปเปรียบเทียบ</div>
+              <p class="mt-1">ยอดชำระรวมเบี้ยปรับ (ข้อ 15): <b>${fmt(p.item15)} บาท</b></p>
+              <p class="text-emerald-800">ยอดชำระกรณีได้รับอนุมัติงดเบี้ยปรับ: <b>${fmt(p.totalWaivedPenalty)} บาท</b></p>
+            </div>
+            <div class="border border-black p-2.5 text-center space-y-1">
+              <div class="font-bold">คำรับรอง</div>
+              <p>ข้าพเจ้าขอรับรองว่าข้อความที่แสดงในแบบแสดงรายการนี้ถูกต้องและเป็นความจริงทุกประการ</p>
+              <div class="pt-3">ลงชื่อ .................................................... ผู้ประกอบการ</div>
+              <div>( <b>${escapeHtml(p.authorizedSigner || '....................................................')}</b> )</div>
+              <div>ยื่นวันที่ <b>${p.filingDay}</b> เดือน <b>${p.filingMonthName}</b> พ.ศ. <b>${p.filingYearBE}</b></div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('pp30Modal').classList.add('open');
+    }
+
+    // --- PDF-Lib Exact Drawing Logic (User's splitBahtSatang + drawAmountCell Integrated) ---
+    function splitBahtSatang(amount, showZero = false) {
+      const num = Number(amount || 0);
+      if (!Number.isFinite(num)) return { baht: '', satang: '' };
+      if (num === 0 && !showZero) return { baht: '', satang: '' };
+      const totalSatang = Math.round(num * 100);
+      const baht = Math.floor(totalSatang / 100);
+      const satang = Math.abs(totalSatang % 100);
+      return {
+        baht: baht.toLocaleString('en-US'),
+        satang: String(satang).padStart(2, '0')
+      };
+    }
+
+    function drawAmountCell(page, font, amount, bahtRightX, satangCenterX, y, fontSize = 9.5, showZero = false) {
+      const { baht, satang } = splitBahtSatang(amount, showZero);
+      if (!baht && !satang) return;
+
+      let size = fontSize;
+      const maxBahtWidth = 92;
+      while (size > 7.0 && font.widthOfTextAtSize(baht, size) > maxBahtWidth) {
+        size -= 0.5;
+      }
+
+      const bahtWidth = font.widthOfTextAtSize(baht, size);
+      page.drawText(baht, {
+        x: bahtRightX - bahtWidth,
+        y,
+        size,
+        font
+      });
+
+      const satangWidth = font.widthOfTextAtSize(satang, size);
+      page.drawText(satang, {
+        x: satangCenterX - satangWidth / 2,
+        y,
+        size,
+        font
+      });
+    }
+
+    function drawDigitsInBoxes(page, font, digitsStr, xCenters, y, fontSize = 10.5) {
+      const clean = String(digitsStr || '').replace(/\D/g, '');
+      for (let i = 0; i < Math.min(clean.length, xCenters.length); i++) {
+        const ch = clean[i];
+        const w = font.widthOfTextAtSize(ch, fontSize);
+        page.drawText(ch, {
+          x: xCenters[i] - w / 2,
+          y,
+          size: fontSize,
+          font
+        });
+      }
+    }
+
+    let cachedWorkingPaperFontBytes = null;
+
+    function isValidSfntBytes(bytes) {
+      if (!bytes || !(bytes instanceof Uint8Array) || bytes.length < 10000) return false;
+      return (
+        (bytes[0] === 0x00 && bytes[1] === 0x01 && bytes[2] === 0x00 && bytes[3] === 0x00) ||
+        (bytes[0] === 0x4F && bytes[1] === 0x54 && bytes[2] === 0x54 && bytes[3] === 0x4F) ||
+        (bytes[0] === 0x74 && bytes[1] === 0x72 && bytes[2] === 0x75 && bytes[3] === 0x65)
+      );
+    }
+
+    async function fetchFirstValidFontFromUrls(urls, label) {
+      let lastErr = null;
+      for (const u of urls) {
+        try {
+          const res = await fetch(u, { cache: 'force-cache' });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const bytes = new Uint8Array(await res.arrayBuffer());
+          if (isValidSfntBytes(bytes)) {
+            return bytes;
+          }
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      throw new Error(`ไม่สามารถโหลดฟอนต์ภาษาไทย ${label} สำหรับสร้าง PDF ได้: ` + (lastErr ? lastErr.message : 'ไม่ทราบสาเหตุ'));
+    }
+
+    async function getThaiFontBytes() {
+      if (isValidSfntBytes(cachedThaiFontBytes)) return cachedThaiFontBytes;
+      const urls = [
+        'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/sarabun/Sarabun-Regular.ttf',
+        'https://raw.githubusercontent.com/google/fonts/main/ofl/sarabun/Sarabun-Regular.ttf',
+        'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/sarabun/Sarabun-Medium.ttf',
+        'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/sarabun/Sarabun-Bold.ttf'
+      ];
+      cachedThaiFontBytes = await fetchFirstValidFontFromUrls(urls, 'Sarabun');
+      return cachedThaiFontBytes;
+    }
+
+    // Use static Sarabun Regular TTF (same reliable static font as PP.30) so glyph advances and spacing match web rendering cleanly
+    async function getWorkingPaperFontBytes() {
+      if (isValidSfntBytes(cachedWorkingPaperFontBytes)) return cachedWorkingPaperFontBytes;
+      const wpFontUrls = [
+        'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/sarabun/Sarabun-Regular.ttf',
+        'https://raw.githubusercontent.com/google/fonts/main/ofl/sarabun/Sarabun-Regular.ttf',
+        'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/ibmplexsansthai/IBMPlexSansThai-Regular.ttf',
+        'https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexsansthai/IBMPlexSansThai-Regular.ttf'
+      ];
+      try {
+        cachedWorkingPaperFontBytes = await fetchFirstValidFontFromUrls(wpFontUrls, 'Sarabun Regular');
+        return cachedWorkingPaperFontBytes;
+      } catch (_) {
+        cachedWorkingPaperFontBytes = await getThaiFontBytes();
+        return cachedWorkingPaperFontBytes;
+      }
+    }
+
+    async function embedFullThaiFont(doc, fontBytes) {
+      return await doc.embedFont(fontBytes, { subset: false });
+    }
+
+    async function buildBuiltInBlankPP30Doc(fontBytes) {
+      const { PDFDocument, rgb } = PDFLib;
+      const doc = await PDFDocument.create();
+      doc.registerFontkit(fontkit);
+      const font = await embedFullThaiFont(doc, fontBytes);
+      const page = doc.addPage([595.28, 841.89]);
+
+      page.drawRectangle({ x: 20, y: 20, width: 555, height: 800, borderWidth: 1, borderColor: rgb(0.3, 0.3, 0.3) });
+      page.drawText('แบบแสดงรายการภาษีมูลค่าเพิ่ม (ภ.พ.30) — แม่แบบมาตรฐาน A4', { x: 150, y: 795, size: 13, font });
+      page.drawText('เลขประจำตัวผู้เสียภาษีอากร:', { x: 25, y: 746.5, size: 9, font });
+      page.drawText('ชื่อผู้ประกอบการ:', { x: 25, y: 707, size: 9, font });
+      page.drawText('ชื่อสถานประกอบการ:', { x: 25, y: 674, size: 9, font });
+      page.drawText('ที่อยู่:', { x: 25, y: 658, size: 9, font });
+      page.drawText('รหัสไปรษณีย์:', { x: 25, y: 591, size: 9, font });
+      page.drawText('โทรศัพท์:', { x: 25, y: 575, size: 9, font });
+
+      const labels = [
+        [1, '1. ยอดขายในเดือนนี้', 522.4],
+        [2, '2. ลบ ยอดขายอัตรา 0%', 503.4],
+        [3, '3. ลบ ยอดขายได้รับยกเว้น', 484.4],
+        [4, '4. ยอดขายที่ต้องเสียภาษี', 465.4],
+        [5, '5. ภาษีขายเดือนนี้', 447.6],
+        [6, '6. ยอดซื้อที่มีสิทธินำภาษีซื้อมาหัก', 425.3],
+        [7, '7. ภาษีซื้อเดือนนี้', 402.0],
+        [8, '8. ภาษีที่ต้องชำระเดือนนี้', 383.0],
+        [9, '9. ภาษีที่ชำระเกินเดือนนี้', 364.0],
+        [10, '10. ภาษีที่ชำระเกินยกมา', 345.0],
+        [11, '11. ภาษีสุทธิที่ต้องชำระ', 325.7],
+        [12, '12. ภาษีสุทธิที่ชำระเกิน', 306.7],
+        [13, '13. เงินเพิ่ม', 268.8],
+        [14, '14. เบี้ยปรับ', 249.8],
+        [15, '15. รวมภาษี เงินเพิ่ม และเบี้ยปรับที่ต้องชำระ', 234.3],
+        [16, '16. รวมภาษีที่ชำระเกินหลังคำนวณเงินเพิ่มและเบี้ยปรับ', 215.3]
+      ];
+
+      for (const [, text, y] of labels) {
+        page.drawLine({ start: { x: 25, y: y - 4 }, end: { x: 570, y: y - 4 }, thickness: 0.5, color: rgb(0.75, 0.75, 0.75) });
+        page.drawText(text, { x: 45, y, size: 8.5, font, color: rgb(0.25, 0.25, 0.25) });
+      }
+      // Vertical column guides for Left & Right Baht/Satang columns
+      for (const vx of [345, 418, 442, 465, 535, 558]) {
+        page.drawLine({ start: { x: vx, y: 205 }, end: { x: vx, y: 540 }, thickness: 0.5, color: rgb(0.7, 0.7, 0.7) });
+      }
+      return { doc, font };
+    }
+
+    function detectPP30Item11CheckboxRect(page) {
+      try {
+        const { PDFName, PDFArray, PDFRef } = PDFLib;
+        const contents = page.node.get(PDFName.of('Contents'));
+        if (!contents) return null;
+        const doc = page.doc;
+        const streams = [];
+        if (contents instanceof PDFArray) {
+          for (let i = 0; i < contents.size(); i++) {
+            const item = contents.get(i);
+            const stream = item instanceof PDFRef ? doc.context.lookup(item) : item;
+            if (stream && typeof stream.getUnencodedContents === 'function') {
+              streams.push(stream.getUnencodedContents());
+            } else if (stream && stream.contents) {
+              streams.push(stream.contents);
+            }
+          }
+        } else {
+          const stream = contents instanceof PDFRef ? doc.context.lookup(contents) : contents;
+          if (stream && typeof stream.getUnencodedContents === 'function') {
+            streams.push(stream.getUnencodedContents());
+          } else if (stream && stream.contents) {
+            streams.push(stream.contents);
+          }
+        }
+
+        const decoder = new TextDecoder('latin1');
+        let rawContent = '';
+        for (const bytes of streams) {
+          if (bytes) rawContent += '\n' + decoder.decode(bytes);
+        }
+        if (!rawContent) return null;
+
+        // Match PDF rectangle operators: x y w h re
+        const reRegex = /([+-]?\d*\.?\d+)\s+([+-]?\d*\.?\d+)\s+([+-]?\d*\.?\d+)\s+([+-]?\d*\.?\d+)\s+re\b/g;
+        let m;
+        const candidates = [];
+        while ((m = reRegex.exec(rawContent)) !== null) {
+          const rx = parseFloat(m[1]);
+          const ry = parseFloat(m[2]);
+          const rw = parseFloat(m[3]);
+          const rh = parseFloat(m[4]);
+          const normX = rw < 0 ? rx + rw : rx;
+          const normY = rh < 0 ? ry + rh : ry;
+          const normW = Math.abs(rw);
+          const normH = Math.abs(rh);
+          // Checkbox square on Row 11 ("11. ภาษีสุทธิที่ [ ] ต้องชำระ"):
+          // Located in left description column (70 <= x <= 155), row 11 vertical band (315 <= y <= 336), square ~6..13 pt
+          if (normX >= 70 && normX <= 155 && normY >= 315 && normY <= 336 && normW >= 5.5 && normW <= 14 && normH >= 5.5 && normH <= 14) {
+            candidates.push({ x: normX, y: normY, w: normW, h: normH });
+          }
+        }
+        if (candidates.length > 0) {
+          // Pick the square box closest to Y=323.5
+          candidates.sort((a, b) => Math.abs(a.y - 323.5) - Math.abs(b.y - 323.5));
+          return candidates[0];
+        }
+      } catch (e) {
+        console.warn('Checkbox vector detect fallback:', e);
+      }
+      return null;
+    }
+
+    function drawPP30OnPage(page, font, payload) {
+      const cal = appState.calibration;
+      const gX = Number(cal.globalX || 0);
+      const gY = Number(cal.globalY || 0);
+      const pitch = Number(cal.boxPitch || 1.0);
+
+      const pt = (x, y, sx = 0, sy = 0) => ({
+        x: x + gX + Number(sx || 0),
+        y: y + gY + Number(sy || 0)
+      });
+
+      // 1. Tax ID (13 digits) & Branch No (5 digits) - Exact vector box centers from pp30_300160.pdf
+      const baseTaxX = [157.69, 175.52, 187.53, 199.55, 211.57, 229.41, 241.42, 253.43, 265.46, 277.48, 295.65, 307.63, 325.54];
+      const scaledTaxX = baseTaxX.map(x => baseTaxX[0] + (x - baseTaxX[0]) * pitch + gX + Number(cal.taxIdX || 0));
+      drawDigitsInBoxes(page, font, payload.taxId, scaledTaxX, 746.5 + gY + Number(cal.taxIdY || 0), 10.5);
+
+      // สาขาที่ (5 หลัก) — พิกัดกึ่งกลางช่องทั้ง 5 ช่องบนแบบ ภ.พ.30 ฉบับจริง (Y = 729.8, ระยะห่างช่องละ 12.0 pt)
+      const branchDigits = String(payload.branchNo || '').replace(/\D/g, '').slice(0, 5);
+      if (branchDigits) {
+        const baseBranchX = [271.55, 283.55, 295.55, 307.55, 319.55];
+        const scaledBranchX = baseBranchX.map(x => baseBranchX[0] + (x - baseBranchX[0]) * pitch + gX + Number(cal.taxIdX || 0));
+        drawDigitsInBoxes(page, font, branchDigits, scaledBranchX, 729.8 + gY + Number(cal.taxIdY || 0), 10.2);
+      }
+
+
+      // 2. Taxpayer Info & Parsed Address
+      const addr = payload.addressParts || parseThaiAddress(payload.addressText);
+      const drawInfo = (txt, x, y, size = 9.5) => {
+        if (!txt) return;
+        const p = pt(x, y, cal.infoX, cal.infoY);
+        page.drawText(String(txt), { x: p.x, y: p.y, size, font });
+      };
+
+      drawInfo(payload.taxpayerName, 102.0, 707.5);
+      drawInfo(payload.businessName || payload.taxpayerName, 115.0, 674.5);
+      drawInfo(addr.building, 76.0, 658.0);
+      drawInfo(addr.roomNo, 247.0, 658.0);
+      drawInfo(addr.floor, 310.0, 658.0);
+      drawInfo(addr.village, 54.0, 641.5);
+      drawInfo(addr.houseNo, 159.0, 641.5);
+      drawInfo(addr.moo, 215.0, 641.5);
+      drawInfo(addr.soi, 273.0, 641.5);
+      drawInfo(addr.road, 45.0, 625.0);
+      drawInfo(addr.subdistrict, 222.0, 625.0);
+      drawInfo(addr.district, 66.0, 608.5);
+      drawInfo(addr.province, 218.0, 608.5);
+
+      const postalX = [82.5, 96.0, 109.5, 123.0, 136.5].map(x => x + gX + Number(cal.infoX || 0));
+      drawDigitsInBoxes(page, font, payload.postalCode || addr.postalCode, postalX, 591.5 + gY + Number(cal.infoY || 0), 10);
+      drawInfo(payload.phone, 62.0, 575.5);
+
+      // 3. Checkboxes (Vector Checkmark ✓) & Filing Month / Year BE
+      const { rgb } = PDFLib;
+      const drawCheck = (boxLeftX, boxBottomY) => {
+        const p = pt(boxLeftX, boxBottomY, cal.monthX, cal.monthY);
+        page.drawLine({
+          start: { x: p.x + 1.5, y: p.y + 3.8 },
+          end: { x: p.x + 3.5, y: p.y + 1.5 },
+          thickness: 1.35,
+          color: rgb(0, 0, 0)
+        });
+        page.drawLine({
+          start: { x: p.x + 3.5, y: p.y + 1.5 },
+          end: { x: p.x + 7.2, y: p.y + 6.8 },
+          thickness: 1.35,
+          color: rgb(0, 0, 0)
+        });
+      };
+
+      // ช่องติ๊ก ยื่นปกติ (339.44, 686.51) — ส่วนติ๊กภายใน/เกินกำหนดเวลาไม่ต้องติ๊ก
+      drawCheck(339.44, 686.51);
+
+      const yPos = pt(553.0, 670.2, cal.monthX, cal.monthY);
+      page.drawText(String(payload.taxYearBE || ''), { x: yPos.x, y: yPos.y, size: 10, font });
+
+      const monthCheckCoords = {
+        1: [339.44, 656.51], 2: [339.44, 644.51], 3: [339.44, 632.51],
+        4: [399.89, 656.51], 5: [399.89, 644.51], 6: [399.89, 632.51],
+        7: [458.00, 656.51], 8: [458.00, 644.51], 9: [458.00, 632.51],
+        10: [514.69, 656.51], 11: [514.69, 644.51], 12: [514.69, 632.51]
+      };
+      const mCoord = monthCheckCoords[Number(payload.taxMonth)];
+      if (mCoord) drawCheck(mCoord[0], mCoord[1]);
+
+      // 4. Tax Calculation Table (Items 1 - 16 across Left & Right Columns)
+      const tX = Number(cal.tableX || 0);
+      const tY = Number(cal.tableY || 0);
+      const LEFT_BAHT = 416.0 + gX + tX;
+      const LEFT_SATANG = 432.0 + gX + tX;
+      const RIGHT_BAHT = 533.0 + gX + tX;
+      const RIGHT_SATANG = 549.0 + gX + tX;
+
+      const leftRows = [
+        ['item1', 522.4, true],
+        ['item2', 503.4, false],
+        ['item3', 484.4, false],
+        ['item4', 465.4, true],
+        ['item6', 425.3, false],
+        ['item11', 325.7, true],
+        ['item12', 306.7, false],
+        ['item13', 268.8, true],
+        ['item14', 249.8, true]
+      ];
+      const rightRows = [
+        ['item5', 447.6, true],
+        ['item7', 402.0, false],
+        ['item8', 383.0, true],
+        ['item9', 364.0, false],
+        ['item10', 345.0, false],
+        ['item15', 234.3, true],
+        ['item16', 215.3, false]
+      ];
+
+      // ติ๊กถูกในช่องสี่เหลี่ยมหน้าคำว่า "ต้องชำระ" ของข้อ 11 (เลื่อนไปทางขวาประมาณ 0.1 ซม. ≈ +2.83 pt)
+      const shiftLeft15CmPt = 42.5;
+      const shiftRight01CmPt = 2.83;
+      const detectedBox11 = detectPP30Item11CheckboxRect(page);
+      const rawBox11X = (cal.item11BoxX !== undefined && cal.item11BoxX !== null && cal.item11BoxX !== '')
+        ? Number(cal.item11BoxX)
+        : (detectedBox11 ? detectedBox11.x : 90.2);
+      const box11X = rawBox11X - shiftLeft15CmPt + shiftRight01CmPt;
+      const box11Y = (cal.item11BoxY !== undefined && cal.item11BoxY !== null && cal.item11BoxY !== '')
+        ? Number(cal.item11BoxY)
+        : (detectedBox11 ? detectedBox11.y : 322.0);
+      const box11W = detectedBox11 ? detectedBox11.w : 8.5;
+      const box11H = detectedBox11 ? detectedBox11.h : 8.5;
+      const chk11 = pt(box11X, box11Y, cal.tableX, cal.tableY);
+      page.drawLine({
+        start: { x: chk11.x + box11W * 0.18, y: chk11.y + box11H * 0.45 },
+        end: { x: chk11.x + box11W * 0.42, y: chk11.y + box11H * 0.18 },
+        thickness: 1.35,
+        color: rgb(0, 0, 0)
+      });
+      page.drawLine({
+        start: { x: chk11.x + box11W * 0.42, y: chk11.y + box11H * 0.18 },
+        end: { x: chk11.x + box11W * 0.85, y: chk11.y + box11H * 0.80 },
+        thickness: 1.35,
+        color: rgb(0, 0, 0)
+      });
+
+      const TABLE_Y_NUDGE = -3.0;
+      for (const [key, baseY, showZero] of leftRows) {
+        drawAmountCell(page, font, payload[key], LEFT_BAHT, LEFT_SATANG, baseY + TABLE_Y_NUDGE + gY + tY, 9.5, showZero);
+      }
+      for (const [key, baseY, showZero] of rightRows) {
+        drawAmountCell(page, font, payload[key], RIGHT_BAHT, RIGHT_SATANG, baseY + TABLE_Y_NUDGE + gY + tY, 9.5, showZero);
+      }
+
+      // 5. Authorized Signer Name "( ... )" & Filing Date (Bottom Right under คำรับรอง)
+      if (payload.authorizedSigner) {
+        const signerText = String(payload.authorizedSigner).trim();
+        const signerSize = 9.5;
+        const signerWidth = font.widthOfTextAtSize(signerText, signerSize);
+        // ใน pp30_300160.pdf เครื่องหมาย ( อยู่ที่ X=340.02 และ ) อยู่ที่ X=518.15 -> กึ่งกลางบรรทัดชื่อคือ X=445.66, Y=51.8
+        page.drawText(signerText, {
+          x: 445.66 - signerWidth / 2 + gX,
+          y: 51.8 + gY,
+          size: signerSize,
+          font
+        });
+      }
+
+      if (payload.filingDay) {
+        page.drawText(String(payload.filingDay), { x: 388.0 + gX, y: 33.5 + gY, size: 9.5, font });
+        page.drawText(String(payload.filingMonthName || ''), { x: 425.0 + gX, y: 33.5 + gY, size: 9.5, font });
+        page.drawText(String(payload.filingYearBE || ''), { x: 482.0 + gX, y: 33.5 + gY, size: 9.5, font });
+      }
+    }
+
+    async function generateFilledPP30Bytes(payload) {
+      const { PDFDocument } = PDFLib;
+      const fontBytes = await getThaiFontBytes();
+      let doc, font;
+
+      if (templatePdfBytes) {
+        const srcDoc = await PDFDocument.load(templatePdfBytes);
+        doc = await PDFDocument.create();
+        doc.registerFontkit(fontkit);
+        font = await embedFullThaiFont(doc, fontBytes);
+        const [firstPage] = await doc.copyPages(srcDoc, [0]);
+        doc.addPage(firstPage);
+      } else {
+        const built = await buildBuiltInBlankPP30Doc(fontBytes);
+        doc = built.doc;
+        font = built.font;
+      }
+
+      const page = doc.getPages()[0];
+      drawPP30OnPage(page, font, payload);
+      return await doc.save();
+    }
+
+    async function generateAllPP30Batch() {
+      const liableList = getVATLiableMonthsList();
+      if (liableList.length === 0) {
+        showToast('ยังไม่มีรายการเดือนที่เข้าเกณฑ์ต้องยื่นแบบ ภ.พ.30 (รายได้สะสมยังไม่เกิน 1.8 ล้านบาท)', 'warn');
+        return;
+      }
+
+      const btn = document.getElementById('btnBatchPP30Main');
+      const origText = btn ? btn.textContent : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = `กำลังสร้างแบบ ภ.พ.30 ทั้งหมด (${liableList.length} เดือน)...`;
+      }
+
+      try {
+        const { PDFDocument } = PDFLib;
+        const fontBytes = await getThaiFontBytes();
+        const masterDoc = await PDFDocument.create();
+        masterDoc.registerFontkit(fontkit);
+        const masterFont = await embedFullThaiFont(masterDoc, fontBytes);
+
+        let srcTemplateDoc = null;
+        if (templatePdfBytes) {
+          srcTemplateDoc = await PDFDocument.load(templatePdfBytes);
+        }
+
+        for (const r of liableList) {
+          const payload = buildCompletePP30Payload(r.yearBE, r.month);
+          if (!payload) continue;
+
+          if (srcTemplateDoc) {
+            // คัดลอกเฉพาะหน้าแรก (index 0) ของแบบ ภ.พ.30 ไม่เอาหน้าหลัง (คำแนะนำ) มาเรียงต่อกันเป็นไฟล์เดียว
+            const [firstPage] = await masterDoc.copyPages(srcTemplateDoc, [0]);
+            drawPP30OnPage(firstPage, masterFont, payload);
+            masterDoc.addPage(firstPage);
+          } else {
+            const singleBuilt = await buildBuiltInBlankPP30Doc(fontBytes);
+            const [copiedPage] = await masterDoc.copyPages(singleBuilt.doc, [0]);
+            drawPP30OnPage(copiedPage, masterFont, payload);
+            masterDoc.addPage(copiedPage);
+          }
+        }
+
+        const mergedBytes = await masterDoc.save();
+        const firstItem = liableList[0];
+        const lastItem = liableList[liableList.length - 1];
+        const fileName = `PP30_ALL_${firstItem.yearBE}-${String(firstItem.month).padStart(2, '0')}_to_${lastItem.yearBE}-${String(lastItem.month).padStart(2, '0')}_${liableList.length}months.pdf`;
+
+        const blob = new Blob([mergedBytes], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+
+        openBatchPreviewModal(mergedBytes, liableList, fileName);
+        showToast(`สร้างแบบ ภ.พ.30 เฉพาะหน้าแรกเรียงต่อกัน ${liableList.length} เดือนในไฟล์เดียวเรียบร้อยแล้ว (${fileName})`, 'success');
+      } catch (err) {
+        showToast('เกิดข้อผิดพลาดในการสร้างแบบ ภ.พ.30 ทั้งหมด: ' + err.message, 'error');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = origText;
+        }
+      }
+    }
+
+
+    async function openBatchPreviewModal(pdfBytes, liableList, fileName) {
+      document.getElementById('batchPreviewTitle').textContent = `แบบ ภ.พ.30 รวมทุกเดือน (${liableList.length} หน้า — เฉพาะหน้าแรกเรียงต่อกัน)`;
+      const body = document.getElementById('batchPreviewBody');
+      body.innerHTML = '<div class="text-xs font-bold text-slate-700 py-4">กำลังเรนเดอร์ภาพตัวอย่างแบบฟอร์ม ภ.พ.30 ทุกหน้า...</div>';
+      document.getElementById('batchPreviewModal').classList.add('open');
+
+      const loadingTask = pdfjsLib.getDocument({ data: pdfBytes });
+      const pdfDoc = await loadingTask.promise;
+      body.innerHTML = '';
+
+      for (let pageNum = 1; pageNum <= pdfDoc.numPages; pageNum++) {
+        const item = liableList[pageNum - 1];
+        const wrapper = document.createElement('div');
+        wrapper.className = 'bg-white border-2 border-slate-400 shadow-sm p-2';
+
+        const caption = document.createElement('div');
+        caption.className = 'text-xs font-bold text-slate-700 bg-slate-100 px-3 py-1 mb-2 border border-slate-300 flex justify-between';
+        caption.innerHTML = `<span>หน้าที่ ${pageNum} / ${pdfDoc.numPages} — เดือน${THAI_MONTHS[item.month - 1]} พ.ศ. ${item.yearBE}</span><span>ยอดชำระรวม: ${fmt(item.totalPayable)} บาท</span>`;
+        wrapper.appendChild(caption);
+
+        const canvas = document.createElement('canvas');
+        canvas.className = 'block max-w-full h-auto';
+        wrapper.appendChild(canvas);
+        body.appendChild(wrapper);
+
+        const page = await pdfDoc.getPage(pageNum);
+        const viewport = page.getViewport({ scale: 1.15 });
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+      }
+    }
+
+
+    // --- Landscape Working Paper PDF Generator (High-DPI Native Browser Canvas -> PDF-Lib) ---
+    // Renders Thai text using the browser's native HarfBuzz/DirectWrite/CoreText shaping engine + Sarabun
+    // so Thai vowels, tone marks, and word spacing match the web page 100% with zero distortion.
+    function sanitizePdfText(str) {
+      return String(str ?? '')
+        .normalize('NFC')
+        .replace(/[\u00A0\u200B-\u200D\uFEFF]/g, ' ')
+        .replace(/[\r\n\t]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function wpRoundRect(ctx, x, y, w, h, r = 6) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+
+    function wpSetFont(ctx, weight, sizePx) {
+      ctx.font = `${weight} ${sizePx}px 'Sarabun', -apple-system, BlinkMacSystemFont, sans-serif`;
+    }
+
+    function wpFitText(ctx, rawText, maxW, weight = 400, startSize = 12, minSize = 8.5) {
+      const clean = sanitizePdfText(rawText);
+      if (!clean) return { text: '', size: startSize };
+      let size = startSize;
+      wpSetFont(ctx, weight, size);
+      while (size > minSize && ctx.measureText(clean).width > maxW) {
+        size = Number((size - 0.5).toFixed(1));
+        wpSetFont(ctx, weight, size);
+      }
+      let finalText = clean;
+      if (ctx.measureText(finalText).width > maxW) {
+        while (finalText.length > 1 && ctx.measureText(finalText + '…').width > maxW) {
+          finalText = finalText.slice(0, -1);
+        }
+        finalText = finalText + '…';
+      }
+      return { text: finalText, size };
+    }
+
+    function wpDrawCellText(ctx, rawText, x, y, w, h, align = 'left', weight = 400, startSize = 11.5, minSize = 8.5, color = '#0f172a', padX = 7) {
+      const fitted = wpFitText(ctx, rawText, Math.max(10, w - padX * 2), weight, startSize, minSize);
+      if (!fitted.text) return;
+      wpSetFont(ctx, weight, fitted.size);
+      ctx.fillStyle = color;
+      ctx.textBaseline = 'middle';
+      const cy = y + h / 2 + 0.5;
+      if (align === 'right') {
+        ctx.textAlign = 'right';
+        ctx.fillText(fitted.text, x + w - padX, cy);
+      } else if (align === 'center') {
+        ctx.textAlign = 'center';
+        ctx.fillText(fitted.text, x + w / 2, cy);
+      } else {
+        ctx.textAlign = 'left';
+        ctx.fillText(fitted.text, x + padX, cy);
+      }
+    }
+
+    function wpDrawInlineLabeledSegments(ctx, segments, startX, y, maxW, baseSize = 11.5) {
+      // Measure total width at baseSize and scale down gently if needed
+      let size = baseSize;
+      const measureAll = (sz) => {
+        let total = 0;
+        for (const seg of segments) {
+          wpSetFont(ctx, seg.bold ? 700 : 400, sz);
+          total += ctx.measureText(seg.text).width;
+        }
+        return total;
+      };
+      while (size > 8.5 && measureAll(size) > maxW) {
+        size = Number((size - 0.4).toFixed(1));
+      }
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      let curX = startX;
+      const maxX = startX + maxW;
+      for (const seg of segments) {
+        wpSetFont(ctx, seg.bold ? 700 : 400, size);
+        ctx.fillStyle = seg.color || (seg.bold ? '#0f172a' : '#334155');
+        let txt = seg.text;
+        const avail = maxX - curX;
+        if (avail <= 6) break;
+        if (ctx.measureText(txt).width > avail) {
+          while (txt.length > 1 && ctx.measureText(txt + '…').width > avail) {
+            txt = txt.slice(0, -1);
+          }
+          txt += '…';
+        }
+        ctx.fillText(txt, curX, y);
+        curX += ctx.measureText(txt).width;
+      }
+    }
+
+    function wpDrawPageChrome(ctx, W, H, titleText, subtitleText, pageNum, totalPages) {
+      const marginX = 32;
+      const contentW = W - marginX * 2;
+
+      // Crisp white sheet
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle top accent bar
+      const topGrad = ctx.createLinearGradient(marginX, 24, marginX + contentW, 88);
+      topGrad.addColorStop(0, '#0f2557');
+      topGrad.addColorStop(0.55, '#1e3a8a');
+      topGrad.addColorStop(1, '#1d4ed8');
+      wpRoundRect(ctx, marginX, 24, contentW, 64, 8);
+      ctx.fillStyle = topGrad;
+      ctx.fill();
+
+      // Subtle bottom highlight line inside banner
+      ctx.fillStyle = '#60a5fa';
+      ctx.fillRect(marginX + 12, 85, contentW - 24, 2.5);
+
+      // Brand pill badge on left
+      wpRoundRect(ctx, marginX + 14, 38, 120, 34, 6);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      wpRoundRect(ctx, marginX + 20, 44, 22, 22, 4);
+      ctx.fillStyle = '#2563eb';
+      ctx.fill();
+      wpSetFont(ctx, 700, 13);
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('✓', marginX + 31, 55.5);
+
+      wpSetFont(ctx, 700, 12.5);
+      ctx.fillStyle = '#0f2557';
+      ctx.textAlign = 'left';
+      ctx.fillText('iVAT Autoform', marginX + 48, 55.5);
+
+      // Calculation date pill on right
+      const calcDateObj = appState.calcDate || { day: 1, month: 12, yearBE: 2569 };
+      const datePillText = `ณ วันที่ ${calcDateObj.day} ${THAI_MONTHS[calcDateObj.month - 1]} พ.ศ. ${calcDateObj.yearBE}`;
+      wpSetFont(ctx, 600, 11);
+      const pillW = Math.max(155, ctx.measureText(datePillText).width + 24);
+      const pillX = marginX + contentW - pillW - 14;
+      wpRoundRect(ctx, pillX, 41, pillW, 28, 14);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(datePillText, pillX + pillW / 2, 55.5);
+
+      // Title & subtitle between brand badge and date pill
+      const titleX = marginX + 148;
+      const titleMaxW = pillX - titleX - 16;
+      const fitTitle = wpFitText(ctx, titleText, titleMaxW, 700, 17, 13);
+      wpSetFont(ctx, 700, fitTitle.size);
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(fitTitle.text, titleX, 46);
+
+      const fitSub = wpFitText(ctx, subtitleText, titleMaxW, 400, 10.8, 8.8);
+      wpSetFont(ctx, 400, fitSub.size);
+      ctx.fillStyle = '#dbeafe';
+      ctx.fillText(fitSub.text, titleX, 68);
+
+      // Taxpayer profile card
+      const prof = appState.profile || {};
+      const cardY = 98;
+      const cardH = 48;
+      wpRoundRect(ctx, marginX, cardY, contentW, cardH, 6);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fill();
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Left accent bar on profile card
+      wpRoundRect(ctx, marginX, cardY, 4.5, cardH, 2);
+      ctx.fillStyle = '#2563eb';
+      ctx.fill();
+
+      wpDrawInlineLabeledSegments(ctx, [
+        { text: 'ผู้เสียภาษี: ', bold: true, color: '#1e3a8a' },
+        { text: `${prof.taxpayerName || '-'}   `, bold: false, color: '#0f172a' },
+        { text: '|   เลขประจำตัวผู้เสียภาษี: ', bold: true, color: '#1e3a8a' },
+        { text: `${prof.taxId || '-'}   `, bold: false, color: '#0f172a' },
+        { text: '|   ชื่อสถานประกอบการ: ', bold: true, color: '#1e3a8a' },
+        { text: `${prof.businessName || '-'}`, bold: false, color: '#0f172a' }
+      ], marginX + 16, cardY + 15.5, contentW - 28, 11.5);
+
+      wpDrawInlineLabeledSegments(ctx, [
+        { text: 'ที่อยู่: ', bold: true, color: '#475569' },
+        { text: `${prof.address || '-'}   `, bold: false, color: '#334155' },
+        { text: '|   โทรศัพท์: ', bold: true, color: '#475569' },
+        { text: `${prof.phone || '-'}   `, bold: false, color: '#334155' },
+        { text: '|   ประเภทกิจการ: ', bold: true, color: '#475569' },
+        { text: `${prof.businessType || '-'}`, bold: false, color: '#334155' }
+      ], marginX + 16, cardY + 34, contentW - 28, 10.8);
+
+      // Page Footer
+      const footerLineY = H - 38;
+      ctx.beginPath();
+      ctx.moveTo(marginX, footerLineY);
+      ctx.lineTo(W - marginX, footerLineY);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      wpSetFont(ctx, 700, 11);
+      ctx.fillStyle = '#1e3a8a';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('คำนวณผ่าน iVAT Autoform', marginX, H - 21);
+
+      wpSetFont(ctx, 400, 10);
+      ctx.fillStyle = '#64748b';
+      ctx.textAlign = 'center';
+      ctx.fillText('ผู้พัฒนาระบบ: นายเจษฎา ลิ้มเจริญ ลสก.322768 สส.บัวใหญ่ สท.นม.1', W / 2, H - 21);
+
+      wpSetFont(ctx, 600, 10.5);
+      ctx.fillStyle = '#334155';
+      ctx.textAlign = 'right';
+      ctx.fillText(`คำนวณ ณ วันที่ ${calcDateObj.day} ${THAI_MONTHS[calcDateObj.month - 1]} พ.ศ. ${calcDateObj.yearBE}  |  หน้า ${pageNum} / ${totalPages}`, W - marginX, H - 21);
+
+      return cardY + cardH + 12; // yCursor start for body content (158)
+    }
+
+    async function wpCanvasToPngUint8Array(canvas) {
+      return await new Promise((resolve, reject) => {
+        canvas.toBlob(async (blob) => {
+          if (!blob) return reject(new Error('ไม่สามารถสร้างภาพหน้ากระดาษทำการได้'));
+          resolve(new Uint8Array(await blob.arrayBuffer()));
+        }, 'image/png');
+      });
+    }
+
+    async function generateWorkingPaperPDFBytes() {
+      const { PDFDocument } = PDFLib;
+
+      // Ensure Sarabun webfont weights are fully loaded before drawing on Canvas
+      if (document.fonts) {
+        await Promise.allSettled([
+          document.fonts.load('400 14px Sarabun'),
+          document.fonts.load('600 14px Sarabun'),
+          document.fonts.load('700 14px Sarabun')
+        ]);
+        await document.fonts.ready;
+      }
+
+      const schedule = computeFullTaxSchedule();
+      const pageW = 841.89; // A4 Landscape pt
+      const pageH = 595.28; // A4 Landscape pt
+      const W = 1122;       // Logical canvas width
+      const H = 794;        // Logical canvas height
+      const SCALE = 2.5;    // High-DPI crisp print scale (2805 x 1985 px)
+      const marginX = 32;
+      const contentW = W - marginX * 2; // 1058 px
+
+      const pagesToRender = [];
+
+      // 1. Yearly calculation pages
+      for (const yData of schedule) {
+        const channels = appState.channels || [];
+        const cols = [];
+        const monthW = 122;
+        const sumW = 90;
+        const numW = 80;
+        const lateW = 62;
+        const payW = 92;
+        const fixedW = monthW + sumW * 2 + numW * 4 + lateW + payW;
+        const chCount = Math.max(1, channels.length);
+        const chTotalW = Math.max(96, contentW - fixedW);
+        const chEachW = Math.floor(chTotalW / chCount);
+
+        cols.push({ key: 'month', title: 'เดือน / พ.ศ.', w: monthW, align: 'left' });
+        for (const ch of channels) {
+          cols.push({ key: 'ch_' + ch.id, chId: ch.id, title: ch.name || 'รายได้', w: chEachW, align: 'right' });
+        }
+        cols.push({ key: 'monthIncome', title: 'รวม/เดือน', w: sumW, align: 'right' });
+        cols.push({ key: 'cumulativeIncome', title: 'รายได้สะสม', w: sumW, align: 'right' });
+        cols.push({ key: 'taxableBase', title: 'ฐานภาษี VAT', w: numW, align: 'right' });
+        cols.push({ key: 'vatAmount', title: 'VAT 7%', w: numW, align: 'right' });
+        cols.push({ key: 'lateMonths', title: 'เกินกำหนด', w: lateW, align: 'center' });
+        cols.push({ key: 'penalty', title: 'เบี้ยปรับ 200%', w: numW, align: 'right' });
+        cols.push({ key: 'surcharge', title: 'เงินเพิ่ม 1.5%', w: numW, align: 'right' });
+        cols.push({ key: 'totalPayable', title: 'รวมต้องชำระ', w: payW, align: 'right' });
+
+        // Adjust last column width slightly so total equals exact contentW
+        let curX = marginX;
+        for (let i = 0; i < cols.length; i++) {
+          cols[i].x = curX;
+          if (i === cols.length - 1) {
+            cols[i].w = (marginX + contentW) - curX;
+          }
+          curX += cols[i].w;
+        }
+
+        const yearObj = appState.years.find(y => y.yearBE === yData.yearBE);
+        const rowsPerPage = 12;
+        for (let startIdx = 0; startIdx < yData.rows.length; startIdx += rowsPerPage) {
+          const chunk = yData.rows.slice(startIdx, startIdx + rowsPerPage);
+          const isLastChunk = (startIdx + rowsPerPage) >= yData.rows.length;
+          pagesToRender.push({
+            kind: 'year',
+            yearBE: yData.yearBE,
+            summary: yData.summary,
+            rawYearObj: yearObj,
+            cols,
+            chunk,
+            isLastChunk
+          });
+        }
+      }
+
+      // 2. Executive Summary & Signature Page
+      pagesToRender.push({
+        kind: 'summary',
+        schedule
+      });
+
+      const doc = await PDFDocument.create();
+      const totalPages = pagesToRender.length;
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(W * SCALE);
+      canvas.height = Math.round(H * SCALE);
+      const ctx = canvas.getContext('2d');
+
+      for (let pIdx = 0; pIdx < totalPages; pIdx++) {
+        const item = pagesToRender[pIdx];
+        ctx.save();
+        ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+
+        if (item.kind === 'year') {
+          let y = wpDrawPageChrome(
+            ctx, W, H,
+            `กระดาษทำการคำนวณภาษีมูลค่าเพิ่ม — ปีภาษี พ.ศ. ${item.yearBE} (ค.ศ. ${item.yearBE - 543})`,
+            'เกณฑ์รายได้สะสม 1,800,000 บาท · อัตราภาษี VAT 7% · เบี้ยปรับ 200% (ขั้นต่ำ 1,000 บาท) · เงินเพิ่ม 1.5%/เดือน (เพดานไม่เกินยอด VAT)',
+            pIdx + 1, totalPages
+          );
+
+          const hdrH = 38;
+          const rowH = 37;
+          const footH = 38;
+          const totalRowsH = hdrH + item.chunk.length * rowH + (item.isLastChunk ? footH : 0);
+
+          // Table outer card shadow & rounded border
+          ctx.save();
+          ctx.shadowColor = 'rgba(15, 23, 42, 0.06)';
+          ctx.shadowBlur = 8;
+          ctx.shadowOffsetY = 2;
+          wpRoundRect(ctx, marginX, y, contentW, totalRowsH, 6);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+          ctx.restore();
+
+          // Clip to rounded table container
+          ctx.save();
+          wpRoundRect(ctx, marginX, y, contentW, totalRowsH, 6);
+          ctx.clip();
+
+          // Table Header Row (Deep Navy)
+          ctx.fillStyle = '#1e3a8a';
+          ctx.fillRect(marginX, y, contentW, hdrH);
+
+          for (const c of item.cols) {
+            if (c.x > marginX) {
+              ctx.beginPath();
+              ctx.moveTo(c.x, y);
+              ctx.lineTo(c.x, y + hdrH);
+              ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+              ctx.lineWidth = 1;
+              ctx.stroke();
+            }
+            wpDrawCellText(ctx, c.title, c.x, y, c.w, hdrH, c.align, 700, 11, 8.5, '#ffffff', 6);
+          }
+
+          y += hdrH;
+
+          // Monthly Rows
+          item.chunk.forEach((r, idx) => {
+            let rowBg = idx % 2 === 0 ? '#ffffff' : '#f8fafc';
+            if (r.deleted) rowBg = '#f1f5f9';
+            else if (r.isVatLiable) rowBg = '#fef2f2';
+
+            ctx.fillStyle = rowBg;
+            ctx.fillRect(marginX, y, contentW, rowH);
+
+            // Subtle row divider
+            ctx.beginPath();
+            ctx.moveTo(marginX, y + rowH);
+            ctx.lineTo(marginX + contentW, y + rowH);
+            ctx.strokeStyle = r.isVatLiable ? '#fecaca' : '#e2e8f0';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            const rawMonth = item.rawYearObj?.months.find(m => m.month === r.month);
+
+            for (const c of item.cols) {
+              if (c.x > marginX) {
+                ctx.beginPath();
+                ctx.moveTo(c.x, y);
+                ctx.lineTo(c.x, y + rowH);
+                ctx.strokeStyle = r.isVatLiable ? '#fecaca' : '#e2e8f0';
+                ctx.lineWidth = 0.8;
+                ctx.stroke();
+              }
+
+              if (c.key === 'month') {
+                const mLabel = `${THAI_MONTHS[r.month - 1]} ${item.yearBE}`;
+                if (r.isTriggerMonth && !r.deleted) {
+                  wpDrawCellText(ctx, mLabel, c.x, y + 1, c.w, 20, 'left', 700, 11, 9, '#991b1b', 7);
+                  // Trigger pill badge
+                  wpRoundRect(ctx, c.x + 7, y + 20, 74, 13, 3);
+                  ctx.fillStyle = '#dc2626';
+                  ctx.fill();
+                  wpSetFont(ctx, 700, 8.5);
+                  ctx.fillStyle = '#ffffff';
+                  ctx.textAlign = 'center';
+                  ctx.textBaseline = 'middle';
+                  ctx.fillText('เกิน 1.8 ล้าน', c.x + 44, y + 26.8);
+                } else if (r.deleted) {
+                  wpDrawCellText(ctx, `${mLabel} (ยกเว้น)`, c.x, y, c.w, rowH, 'left', 400, 10.5, 8.5, '#94a3b8', 7);
+                } else {
+                  wpDrawCellText(ctx, mLabel, c.x, y, c.w, rowH, 'left', 600, 11, 9, r.isVatLiable ? '#7f1d1d' : '#0f172a', 7);
+                }
+              } else if (c.key.startsWith('ch_')) {
+                const val = r.deleted ? '-' : fmt(rawMonth?.incomes?.[c.chId] || 0);
+                wpDrawCellText(ctx, val, c.x, y, c.w, rowH, 'right', 400, 10.8, 8.5, r.deleted ? '#94a3b8' : '#334155', 6);
+              } else if (c.key === 'monthIncome') {
+                const txt = r.deleted ? '-' : fmt(r.monthIncome);
+                wpDrawCellText(ctx, txt, c.x, y, c.w, rowH, 'right', 600, 10.8, 8.5, r.deleted ? '#94a3b8' : '#0f172a', 6);
+              } else if (c.key === 'cumulativeIncome') {
+                const txt = r.deleted ? '-' : fmt(r.cumulativeIncome);
+                const col = r.deleted ? '#94a3b8' : (r.cumulativeIncome > VAT_THRESHOLD ? '#b91c1c' : '#0f172a');
+                wpDrawCellText(ctx, txt, c.x, y, c.w, rowH, 'right', 700, 10.8, 8.5, col, 6);
+              } else if (c.key === 'taxableBase') {
+                const txt = (!r.deleted && r.isVatLiable) ? fmt(r.taxableBase) : '-';
+                wpDrawCellText(ctx, txt, c.x, y, c.w, rowH, 'right', 600, 10.8, 8.5, r.isVatLiable ? '#1e40af' : '#94a3b8', 6);
+              } else if (c.key === 'vatAmount') {
+                const txt = (!r.deleted && r.isVatLiable) ? fmt(r.vatAmount) : '-';
+                wpDrawCellText(ctx, txt, c.x, y, c.w, rowH, 'right', 700, 10.8, 8.5, r.isVatLiable ? '#4338ca' : '#94a3b8', 6);
+              } else if (c.key === 'lateMonths') {
+                const txt = (!r.deleted && r.isVatLiable) ? (r.lateMonths > 0 ? `${r.lateMonths} ด.` : 'ตรงเวลา') : '-';
+                wpDrawCellText(ctx, txt, c.x, y, c.w, rowH, 'center', 600, 10.2, 8.5, r.isVatLiable ? '#475569' : '#94a3b8', 4);
+              } else if (c.key === 'penalty') {
+                const txt = (!r.deleted && r.isVatLiable) ? fmt(r.penalty) : '-';
+                wpDrawCellText(ctx, txt, c.x, y, c.w, rowH, 'right', 600, 10.8, 8.5, r.isVatLiable ? '#b45309' : '#94a3b8', 6);
+              } else if (c.key === 'surcharge') {
+                const txt = (!r.deleted && r.isVatLiable) ? fmt(r.surcharge) : '-';
+                wpDrawCellText(ctx, txt, c.x, y, c.w, rowH, 'right', 600, 10.8, 8.5, r.isVatLiable ? '#b45309' : '#94a3b8', 6);
+              } else if (c.key === 'totalPayable') {
+                const txt = (!r.deleted && r.isVatLiable) ? fmt(r.totalPayable) : '-';
+                wpDrawCellText(ctx, txt, c.x, y, c.w, rowH, 'right', 700, 11, 8.5, r.isVatLiable ? '#be123c' : '#94a3b8', 6);
+              }
+            }
+
+            y += rowH;
+          });
+
+          // Yearly Total Footer Row
+          if (item.isLastChunk) {
+            ctx.fillStyle = '#e2e8f0';
+            ctx.fillRect(marginX, y, contentW, footH);
+            ctx.beginPath();
+            ctx.moveTo(marginX, y);
+            ctx.lineTo(marginX + contentW, y);
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            const s = item.summary;
+            for (const c of item.cols) {
+              if (c.x > marginX) {
+                ctx.beginPath();
+                ctx.moveTo(c.x, y);
+                ctx.lineTo(c.x, y + footH);
+                ctx.strokeStyle = '#cbd5e1';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+              }
+              if (c.key === 'month') {
+                wpDrawCellText(ctx, `รวมปี พ.ศ. ${item.yearBE}`, c.x, y, c.w, footH, 'left', 700, 11.5, 9, '#0f172a', 7);
+              } else if (c.key === 'monthIncome') {
+                wpDrawCellText(ctx, fmt(s.yearTotalIncome), c.x, y, c.w, footH, 'right', 700, 11, 8.5, '#0f172a', 6);
+              } else if (c.key === 'taxableBase') {
+                wpDrawCellText(ctx, fmt(s.yearTaxableBase), c.x, y, c.w, footH, 'right', 700, 11, 8.5, '#1e40af', 6);
+              } else if (c.key === 'vatAmount') {
+                wpDrawCellText(ctx, fmt(s.yearVat), c.x, y, c.w, footH, 'right', 700, 11, 8.5, '#4338ca', 6);
+              } else if (c.key === 'penalty') {
+                wpDrawCellText(ctx, fmt(s.yearPenalty), c.x, y, c.w, footH, 'right', 700, 11, 8.5, '#b45309', 6);
+              } else if (c.key === 'surcharge') {
+                wpDrawCellText(ctx, fmt(s.yearSurcharge), c.x, y, c.w, footH, 'right', 700, 11, 8.5, '#b45309', 6);
+              } else if (c.key === 'totalPayable') {
+                wpDrawCellText(ctx, fmt(s.yearTotalPayable), c.x, y, c.w, footH, 'right', 700, 11.2, 8.5, '#be123c', 6);
+              }
+            }
+            y += footH;
+          }
+
+          ctx.restore(); // end clip
+
+          // Outer border around rounded table
+          wpRoundRect(ctx, marginX, 158, contentW, totalRowsH, 6);
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          // Compact year highlight ribbon below table
+          if (item.isLastChunk && (y + 42 < H - 42)) {
+            const ribY = y + 10;
+            const ribH = 34;
+            wpRoundRect(ctx, marginX, ribY, contentW, ribH, 6);
+            ctx.fillStyle = '#eff6ff';
+            ctx.fill();
+            ctx.strokeStyle = '#bfdbfe';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            const s = item.summary;
+            wpDrawInlineLabeledSegments(ctx, [
+              { text: `สรุปยอดปี พ.ศ. ${item.yearBE}  ·  `, bold: true, color: '#1e3a8a' },
+              { text: 'ฐานภาษีส่วนเกิน: ', bold: false, color: '#475569' },
+              { text: `${fmt(s.yearTaxableBase)} บาท   |   `, bold: true, color: '#1e40af' },
+              { text: 'VAT 7%: ', bold: false, color: '#475569' },
+              { text: `${fmt(s.yearVat)} บาท   |   `, bold: true, color: '#4338ca' },
+              { text: 'รวมต้องชำระทั้งสิ้น: ', bold: false, color: '#475569' },
+              { text: `${fmt(s.yearTotalPayable)} บาท   |   `, bold: true, color: '#be123c' },
+              { text: 'กรณีได้รับอนุมัติงดเบี้ยปรับ: ', bold: false, color: '#475569' },
+              { text: `${fmt(s.yearTotalWaived)} บาท`, bold: true, color: '#047857' }
+            ], marginX + 14, ribY + ribH / 2 + 0.5, contentW - 28, 11.5);
+          }
+
+        } else if (item.kind === 'summary') {
+          let y = wpDrawPageChrome(
+            ctx, W, H,
+            'สรุปผลการคำนวณภาษีมูลค่าเพิ่มทั้งหมด (แยกตามปีภาษี พ.ศ.)',
+            'สรุปรายได้รวม ฐานภาษีที่ต้องเสีย VAT ภาษีมูลค่าเพิ่ม 7% เบี้ยปรับ 200% เงินเพิ่ม 1.5%/เดือน ยอดรวมต้องชำระ และกรณีงดเบี้ยปรับ',
+            pIdx + 1, totalPages
+          );
+
+          const sumCols = [
+            { title: 'ปีภาษี (พ.ศ.)', w: 100, align: 'center' },
+            { title: 'รายได้รวมทั้งปี (บาท)', w: 138, align: 'right' },
+            { title: 'ฐานภาษี VAT (บาท)', w: 134, align: 'right' },
+            { title: 'ภาษี VAT 7% (บาท)', w: 126, align: 'right' },
+            { title: 'เบี้ยปรับ 200% (บาท)', w: 126, align: 'right' },
+            { title: 'เงินเพิ่ม 1.5%/ด. (บาท)', w: 126, align: 'right' },
+            { title: 'รวมต้องชำระทั้งหมด (บาท)', w: 154, align: 'right' },
+            { title: 'กรณียกเว้น/งดเบี้ยปรับ (บาท)', w: 154, align: 'right' }
+          ];
+          let sx = marginX;
+          for (let i = 0; i < sumCols.length; i++) {
+            sumCols[i].x = sx;
+            if (i === sumCols.length - 1) sumCols[i].w = (marginX + contentW) - sx;
+            sx += sumCols[i].w;
+          }
+
+          const yearCount = item.schedule.length;
+          const sHdrH = 38;
+          const sRowH = yearCount <= 6 ? 34 : Math.max(24, Math.floor(204 / yearCount));
+          const totRowH = 38;
+          const tableStartY = y;
+          const totalSumTableH = sHdrH + yearCount * sRowH + totRowH;
+
+          // Shadow & Rounded Clip for Summary Table
+          ctx.save();
+          ctx.shadowColor = 'rgba(15, 23, 42, 0.06)';
+          ctx.shadowBlur = 8;
+          ctx.shadowOffsetY = 2;
+          wpRoundRect(ctx, marginX, tableStartY, contentW, totalSumTableH, 6);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+          ctx.restore();
+
+          ctx.save();
+          wpRoundRect(ctx, marginX, tableStartY, contentW, totalSumTableH, 6);
+          ctx.clip();
+
+          // Header
+          ctx.fillStyle = '#1e3a8a';
+          ctx.fillRect(marginX, y, contentW, sHdrH);
+          for (let i = 0; i < sumCols.length; i++) {
+            const sc = sumCols[i];
+            if (sc.x > marginX) {
+              ctx.beginPath();
+              ctx.moveTo(sc.x, y);
+              ctx.lineTo(sc.x, y + sHdrH);
+              ctx.strokeStyle = 'rgba(255, 255, 255, 0.20)';
+              ctx.lineWidth = 1;
+              ctx.stroke();
+            }
+            wpDrawCellText(ctx, sc.title, sc.x, y, sc.w, sHdrH, sc.align, 700, 11.2, 8.8, '#ffffff', 7);
+          }
+          y += sHdrH;
+
+          let gIncome = 0, gBase = 0, gVat = 0, gPen = 0, gSur = 0, gAll = 0, gWaived = 0;
+
+          item.schedule.forEach((yr, idx) => {
+            const s = yr.summary;
+            gIncome += s.yearTotalIncome;
+            gBase += s.yearTaxableBase;
+            gVat += s.yearVat;
+            gPen += s.yearPenalty;
+            gSur += s.yearSurcharge;
+            gAll += s.yearTotalPayable;
+            gWaived += s.yearTotalWaived;
+
+            ctx.fillStyle = idx % 2 === 0 ? '#ffffff' : '#f8fafc';
+            ctx.fillRect(marginX, y, contentW, sRowH);
+
+            // Soft highlights on last 2 columns
+            ctx.fillStyle = '#fff1f2';
+            ctx.fillRect(sumCols[6].x, y, sumCols[6].w, sRowH);
+            ctx.fillStyle = '#ecfdf5';
+            ctx.fillRect(sumCols[7].x, y, sumCols[7].w, sRowH);
+
+            ctx.beginPath();
+            ctx.moveTo(marginX, y + sRowH);
+            ctx.lineTo(marginX + contentW, y + sRowH);
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            const vals = [
+              `พ.ศ. ${yr.yearBE}`,
+              fmt(s.yearTotalIncome),
+              fmt(s.yearTaxableBase),
+              fmt(s.yearVat),
+              fmt(s.yearPenalty),
+              fmt(s.yearSurcharge),
+              fmt(s.yearTotalPayable),
+              fmt(s.yearTotalWaived)
+            ];
+
+            for (let i = 0; i < sumCols.length; i++) {
+              const sc = sumCols[i];
+              if (sc.x > marginX) {
+                ctx.beginPath();
+                ctx.moveTo(sc.x, y);
+                ctx.lineTo(sc.x, y + sRowH);
+                ctx.strokeStyle = '#e2e8f0';
+                ctx.lineWidth = 0.8;
+                ctx.stroke();
+              }
+              const color = i === 0 ? '#0f172a' : (i === 3 ? '#4338ca' : (i === 4 || i === 5 ? '#b45309' : (i === 6 ? '#be123c' : (i === 7 ? '#047857' : '#0f172a'))));
+              const weight = (i === 0 || i === 3 || i === 6 || i === 7) ? 700 : 400;
+              wpDrawCellText(ctx, vals[i], sc.x, y, sc.w, sRowH, sc.align, weight, 11.5, 9, color, 8);
+            }
+            y += sRowH;
+          });
+
+          // Grand Total Row
+          ctx.fillStyle = '#e2e8f0';
+          ctx.fillRect(marginX, y, contentW, totRowH);
+          ctx.fillStyle = '#ffe4e6';
+          ctx.fillRect(sumCols[6].x, y, sumCols[6].w, totRowH);
+          ctx.fillStyle = '#d1fae5';
+          ctx.fillRect(sumCols[7].x, y, sumCols[7].w, totRowH);
+
+          ctx.beginPath();
+          ctx.moveTo(marginX, y);
+          ctx.lineTo(marginX + contentW, y);
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          const totVals = [
+            'รวมทั้งสิ้นทุกปี',
+            fmt(gIncome),
+            fmt(gBase),
+            fmt(gVat),
+            fmt(gPen),
+            fmt(gSur),
+            fmt(gAll),
+            fmt(gWaived)
+          ];
+
+          for (let i = 0; i < sumCols.length; i++) {
+            const sc = sumCols[i];
+            if (sc.x > marginX) {
+              ctx.beginPath();
+              ctx.moveTo(sc.x, y);
+              ctx.lineTo(sc.x, y + totRowH);
+              ctx.strokeStyle = '#cbd5e1';
+              ctx.lineWidth = 1;
+              ctx.stroke();
+            }
+            const color = i === 3 ? '#3730a3' : (i === 4 || i === 5 ? '#92400e' : (i === 6 ? '#9f1239' : (i === 7 ? '#065f46' : '#0f172a')));
+            wpDrawCellText(ctx, totVals[i], sc.x, y, sc.w, totRowH, sc.align, 700, 12, 9.5, color, 8);
+          }
+
+          ctx.restore(); // end table clip
+
+          // Table outer border
+          wpRoundRect(ctx, marginX, tableStartY, contentW, totalSumTableH, 6);
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          y = tableStartY + totalSumTableH + 18;
+
+          // 4 Executive KPI Summary Cards (compact height so PIT strip + bottom cards never collide)
+          const cardGap = 14;
+          const cardW = (contentW - cardGap * 3) / 4;
+          const cardH = 74;
+          const kpiCards = [
+            {
+              accent: '#2563eb', bg: '#f8fafc', border: '#bfdbfe',
+              title: 'รายได้รวมทั้งหมด / ฐานภาษี VAT',
+              main: `${fmt(gBase)} บาท`,
+              mainColor: '#1e40af',
+              sub: `รายได้รวมทุกปี: ${fmt(gIncome)} บาท`,
+              subColor: '#475569'
+            },
+            {
+              accent: '#4f46e5', bg: '#eef2ff', border: '#c7d2fe',
+              title: 'ภาษีมูลค่าเพิ่ม (VAT 7%)',
+              main: `${fmt(gVat)} บาท`,
+              mainColor: '#3730a3',
+              sub: 'คำนวณ 7% จากฐานภาษีส่วนเกิน 1.8 ล้านบาท',
+              subColor: '#4338ca'
+            },
+            {
+              accent: '#d97706', bg: '#fffbeb', border: '#fde68a',
+              title: 'เบี้ยปรับ (200%) + เงินเพิ่ม (1.5%/ด.)',
+              main: `${fmt(gPen + gSur)} บาท`,
+              mainColor: '#92400e',
+              sub: `เบี้ยปรับ ${fmt(gPen)} · เงินเพิ่ม ${fmt(gSur)}`,
+              subColor: '#b45309'
+            },
+            {
+              accent: '#e11d48', bg: '#fff1f2', border: '#fecdd3',
+              title: 'รวมต้องชำระทั้งสิ้น / งดเบี้ยปรับ',
+              main: `${fmt(gAll)} บาท`,
+              mainColor: '#9f1239',
+              sub: `กรณีงดเบี้ยปรับ: ${fmt(gWaived)} บาท`,
+              subColor: '#047857'
+            }
+          ];
+
+          for (let i = 0; i < kpiCards.length; i++) {
+            const kc = kpiCards[i];
+            const cx = marginX + i * (cardW + cardGap);
+            ctx.save();
+            ctx.shadowColor = 'rgba(15, 23, 42, 0.05)';
+            ctx.shadowBlur = 6;
+            ctx.shadowOffsetY = 2;
+            wpRoundRect(ctx, cx, y, cardW, cardH, 6);
+            ctx.fillStyle = kc.bg;
+            ctx.fill();
+            ctx.restore();
+
+            ctx.save();
+            wpRoundRect(ctx, cx, y, cardW, cardH, 6);
+            ctx.clip();
+            ctx.fillStyle = kc.accent;
+            ctx.fillRect(cx, y, cardW, 4);
+            ctx.restore();
+
+            wpRoundRect(ctx, cx, y, cardW, cardH, 6);
+            ctx.strokeStyle = kc.border;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            wpDrawCellText(ctx, kc.title, cx, y + 8, cardW, 16, 'left', 700, 10.6, 8.8, '#334155', 12);
+            wpDrawCellText(ctx, kc.main, cx, y + 26, cardW, 24, 'left', 700, 16.0, 12, kc.mainColor, 12);
+            wpDrawCellText(ctx, kc.sub, cx, y + 51, cardW, 16, 'left', 600, 10.0, 8.2, kc.subColor, 12);
+          }
+
+          y += cardH + 10;
+
+          // Per-year PIT income summary box (Jan-Jun for ภ.ง.ด.94 & Jan-Dec for ภ.ง.ด.90) cleanly stacked before bottom row
+          const pitLineH = 20;
+          const pitBoxH = Math.max(36, 12 + item.schedule.length * pitLineH);
+          const bottomH = 122;
+          const footerTopLimit = H - 46;
+          const maxPitY = footerTopLimit - bottomH - 10 - pitBoxH;
+          const pitY = Math.min(y, Math.max(tableStartY + totalSumTableH + 8, maxPitY));
+
+          wpRoundRect(ctx, marginX, pitY, contentW, pitBoxH, 6);
+          ctx.fillStyle = '#f8fafc';
+          ctx.fill();
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          wpDrawCellText(ctx, 'สรุปรายได้แต่ละปีภาษีสำหรับยื่น ภ.ง.ด.94 (ม.ค.–มิ.ย.) และ ภ.ง.ด.90 (ม.ค.–ธ.ค.)', marginX, pitY + 2, 420, 18, 'left', 700, 10.5, 8.8, '#0f2557', 12);
+          item.schedule.forEach((yr, idx) => {
+            const lineY = pitY + 6 + idx * pitLineH;
+            const pitRowText = `พ.ศ. ${yr.yearBE}  ·  ม.ค.–มิ.ย. (ภ.ง.ด.94): ${fmt(yr.summary.h1IncomeFor94)} บาท   |   ม.ค.–ธ.ค. (ภ.ง.ด.90): ${fmt(yr.summary.fullYearIncomeFor90)} บาท`;
+            wpDrawCellText(ctx, pitRowText, marginX + 410, lineY, contentW - 422, pitLineH, 'right', 600, 10.5, 8.5, '#1e3a8a', 8);
+          });
+
+          y = pitY + pitBoxH + 10;
+
+          // Bottom Section: Left Reference Notes Card + Right Officer Signature Card ("ลงนาม")
+          const bottomY = Math.min(y, footerTopLimit - bottomH);
+
+          const sigW = 430;
+          const noteW = contentW - sigW - 18;
+
+          // Left Reference Card
+          wpRoundRect(ctx, marginX, bottomY, noteW, bottomH, 6);
+          ctx.fillStyle = '#f8fafc';
+          ctx.fill();
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          wpDrawCellText(ctx, 'หมายเหตุและหลักเกณฑ์การคำนวณภาษีมูลค่าเพิ่มย้อนหลัง', marginX, bottomY + 8, noteW, 18, 'left', 700, 11.5, 9.5, '#1e3a8a', 14);
+          const notes = [
+            '• เริ่มคำนวณภาษีมูลค่าเพิ่ม (VAT 7%) จากฐานรายได้ส่วนที่เกิน 1,800,000 บาท เป็นต้นไปตามประมวลรัษฎากร',
+            '• กรณีไม่ยื่นแบบ ภ.พ.30 ภายในวันที่ 15 ของเดือนถัดไป คิดเบี้ยปรับ 2 เท่า (200%) หรือขั้นต่ำเดือนละ 1,000 บาท',
+            '• คิดเงินเพิ่มในอัตราร้อยละ 1.5 ต่อเดือน (เศษของเดือนนับเป็น 1 เดือน) แต่จำกัดเพดานไม่เกินยอดภาษี VAT ที่ต้องชำระ',
+            '• กรณียื่นคำร้องขอลดหรือยกเว้นเบี้ยปรับ ยอดชำระจะคงเหลือเฉพาะภาษี VAT 7% รวมกับเงินเพิ่มตามกฎหมาย'
+          ];
+          notes.forEach((nText, nIdx) => {
+            wpDrawCellText(ctx, nText, marginX, bottomY + 30 + nIdx * 21, noteW, 17, 'left', 400, 10.2, 8.5, '#334155', 14);
+          });
+
+          // Right Officer Signature Box ("ลงนาม")
+          const sigX = marginX + contentW - sigW;
+          ctx.save();
+          ctx.shadowColor = 'rgba(15, 23, 42, 0.05)';
+          ctx.shadowBlur = 6;
+          ctx.shadowOffsetY = 2;
+          wpRoundRect(ctx, sigX, bottomY, sigW, bottomH, 6);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+          ctx.restore();
+
+          ctx.save();
+          wpRoundRect(ctx, sigX, bottomY, sigW, bottomH, 6);
+          ctx.clip();
+          ctx.fillStyle = '#1e3a8a';
+          ctx.fillRect(sigX, bottomY, sigW, 4);
+          ctx.restore();
+
+          wpRoundRect(ctx, sigX, bottomY, sigW, bottomH, 6);
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          wpDrawCellText(ctx, 'ลงนาม', sigX, bottomY + 10, sigW, 20, 'left', 700, 12, 10, '#1e3a8a', 14);
+          wpDrawCellText(ctx, 'ลงชื่อ ........................................................................... เจ้าพนักงาน', sigX, bottomY + 36, sigW, 20, 'center', 600, 11.5, 9.5, '#0f172a', 12);
+          wpDrawCellText(ctx, '( ........................................................................... )', sigX, bottomY + 60, sigW, 20, 'center', 400, 11.2, 9.5, '#334155', 12);
+          wpDrawCellText(ctx, 'ตำแหน่ง ...........................................................................', sigX, bottomY + 84, sigW, 20, 'center', 400, 11.2, 9.5, '#334155', 12);
+          wpDrawCellText(ctx, 'วันที่ ............ / ............................ / ......................', sigX, bottomY + 106, sigW, 20, 'center', 400, 11.2, 9.5, '#334155', 12);
+        }
+
+        ctx.restore();
+
+        // Embed rendered high-DPI PNG into A4 Landscape PDF page
+        const pngBytes = await wpCanvasToPngUint8Array(canvas);
+        const pngImage = await doc.embedPng(pngBytes);
+        const pdfPage = doc.addPage([pageW, pageH]);
+        pdfPage.drawImage(pngImage, {
+          x: 0,
+          y: 0,
+          width: pageW,
+          height: pageH
+        });
+      }
+
+      return await doc.save();
+    }
+
+    async function downloadWorkingPaperPDF() {
+      syncProfileFromInputs();
+      const btnMain = document.getElementById('btnWorkingPaperPDF');
+      const origText = btnMain ? btnMain.textContent : '';
+      if (btnMain) {
+        btnMain.disabled = true;
+        btnMain.textContent = 'กำลังสร้างกระดาษทำการ PDF...';
+      }
+
+      try {
+        const pdfBytes = await generateWorkingPaperPDFBytes();
+        const yearList = [...appState.years].sort((a, b) => a.yearBE - b.yearBE).map(y => y.yearBE);
+        const rangeTag = yearList.length > 1 ? `${yearList[0]}-${yearList[yearList.length - 1]}` : `${yearList[0] || 2569}`;
+        const fileName = `iVAT_Autoform_WorkingPaper_${rangeTag}.pdf`;
+
+        const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+
+        showToast(`ดาวน์โหลดกระดาษทำการ PDF (${fileName}) เรียบร้อยแล้ว`, 'success');
+      } catch (err) {
+        showToast('เกิดข้อผิดพลาดในการสร้างกระดาษทำการ PDF: ' + err.message, 'error');
+      } finally {
+        if (btnMain) {
+          btnMain.disabled = false;
+          btnMain.textContent = origText;
+        }
+      }
+    }
+
+    async function downloadFilledPP30PDF() {
+      if (!currentPP30Payload) return;
+      try {
+        const pdfBytes = await generateFilledPP30Bytes(currentPP30Payload);
+        const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `PP30_${currentPP30Payload.taxYearBE}_${String(currentPP30Payload.taxMonth).padStart(2, '0')}.pdf`;
+        a.click();
+        URL.revokeObjectURL(url);
+      } catch (err) {
+        showToast('เกิดข้อผิดพลาดในการสร้างไฟล์ PDF: ' + err.message, 'error');
+      }
+    }
+
+    // --- Interactive PDF Coordinate Calibration Studio ---
+    function openCalibrationModal() {
+      syncCalInputsFromState();
+      document.getElementById('calibrationModal').classList.add('open');
+      renderCalibrationPreview();
+    }
+
+    function syncCalInputsFromState() {
+      const sec = document.getElementById('calSectionSelect').value;
+      const cal = appState.calibration;
+      const xKey = sec === 'global' ? 'globalX' : `${sec}X`;
+      const yKey = sec === 'global' ? 'globalY' : `${sec}Y`;
+      document.getElementById('calXInput').value = cal[xKey] || 0;
+      document.getElementById('calYInput').value = cal[yKey] || 0;
+      document.getElementById('calPitchSlider').value = cal.boxPitch || 1.0;
+      document.getElementById('pitchValLabel').textContent = Number(cal.boxPitch || 1.0).toFixed(3);
+    }
+
+    function nudgeCal(dx, dy, resetZero = false) {
+      const sec = document.getElementById('calSectionSelect').value;
+      const xKey = sec === 'global' ? 'globalX' : `${sec}X`;
+      const yKey = sec === 'global' ? 'globalY' : `${sec}Y`;
+      if (resetZero) {
+        appState.calibration[xKey] = 0;
+        appState.calibration[yKey] = 0;
+      } else {
+        appState.calibration[xKey] = Number((Number(appState.calibration[xKey] || 0) + dx).toFixed(2));
+        appState.calibration[yKey] = Number((Number(appState.calibration[yKey] || 0) + dy).toFixed(2));
+      }
+      syncCalInputsFromState();
+      renderCalibrationPreview();
+    }
+
+    function updateCalFromInputs() {
+      const sec = document.getElementById('calSectionSelect').value;
+      const xKey = sec === 'global' ? 'globalX' : `${sec}X`;
+      const yKey = sec === 'global' ? 'globalY' : `${sec}Y`;
+      appState.calibration[xKey] = Number(document.getElementById('calXInput').value || 0);
+      appState.calibration[yKey] = Number(document.getElementById('calYInput').value || 0);
+      renderCalibrationPreview();
+    }
+
+    function updatePitchFromSlider(val) {
+      appState.calibration.boxPitch = Number(val);
+      document.getElementById('pitchValLabel').textContent = Number(val).toFixed(3);
+      renderCalibrationPreview();
+    }
+
+    function resetCalibration() {
+      appState.calibration = {
+        globalX: 0, globalY: 0, taxIdX: 0, taxIdY: 0,
+        infoX: 0, infoY: 0, monthX: 0, monthY: 0,
+        tableX: 0, tableY: 0, boxPitch: 1.0
+      };
+      syncCalInputsFromState();
+      renderCalibrationPreview();
+    }
+
+    function saveCalibration() {
+      localStorage.setItem('iVAT_calibration', JSON.stringify(appState.calibration));
+      showToast('บันทึกค่าพิกัด PDF ลงฐานข้อมูลเรียบร้อยแล้ว', 'success');
+    }
+
+    function getSampleCalibrationPayload() {
+      if (currentPP30Payload) return currentPP30Payload;
+      const liable = getVATLiableMonthsList();
+      if (liable.length > 0) {
+        return buildCompletePP30Payload(liable[0].yearBE, liable[0].month);
+      }
+      return {
+        taxId: '0105564012345',
+        branchNo: '00000',
+        taxpayerName: 'บริษัท ตัวอย่าง การค้า จำกัด',
+        authorizedSigner: 'นายสมชาย ใจดี',
+        businessName: 'บริษัท ตัวอย่าง การค้า จำกัด (สำนักงานใหญ่)',
+        addressParts: {
+          building: '-', roomNo: '-', floor: '-', village: '-',
+          houseNo: '99/12', moo: '4', soi: 'ลาดพร้าว 71', road: 'ลาดพร้าว',
+          subdistrict: 'สะพานสอง', district: 'วังทองหลาง', province: 'กรุงเทพมหานคร', postalCode: '10310'
+        },
+        postalCode: '10310',
+        phone: '02-555-0199',
+        taxMonth: 8,
+        taxYearBE: '2569',
+        isLate: true,
+        item1: 350000, item4: 350000, item5: 24500, item8: 24500,
+        item11: 24500, item13: 1102.50, item14: 49000, item15: 74602.50,
+        filingDay: '1', filingMonthName: 'ธันวาคม', filingYearBE: '2569'
+      };
+    }
+
+    async function renderCalibrationPreview() {
+      syncCalInputsFromState();
+      const canvas = document.getElementById('calPreviewCanvas');
+      const ctx = canvas.getContext('2d');
+      const zoom = Number(document.getElementById('calZoomSelect').value || 1.0);
+      const showGrid = document.getElementById('calShowGrid').checked;
+
+      const payload = getSampleCalibrationPayload();
+      const pdfBytes = await generateFilledPP30Bytes(payload);
+      const loadingTask = pdfjsLib.getDocument({ data: pdfBytes });
+      const pdfDoc = await loadingTask.promise;
+      const page = await pdfDoc.getPage(1);
+
+      const viewport = page.getViewport({ scale: zoom });
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+
+      await page.render({ canvasContext: ctx, viewport }).promise;
+
+      if (showGrid) {
+        const cal = appState.calibration;
+        const gX = Number(cal.globalX || 0);
+        const gY = Number(cal.globalY || 0);
+        const pageH = 841.89;
+
+        const zones = [
+          { id: 'taxId', label: 'เลข 13 หลัก / สาขา', x: 145 + gX + cal.taxIdX, yTop: pageH - (760 + gY + cal.taxIdY), w: 190, h: 20, color: '#2563eb' },
+          { id: 'info', label: 'ชื่อ / ที่อยู่ / โทรศัพท์', x: 25 + gX + cal.infoX, yTop: pageH - (720 + gY + cal.infoY), w: 315, h: 152, color: '#059669' },
+          { id: 'month', label: 'สถานะ / เดือน / พ.ศ.', x: 335 + gX + cal.monthX, yTop: pageH - (758 + gY + cal.monthY), w: 245, h: 132, color: '#d97706' },
+          { id: 'table', label: 'ตารางข้อ 1-16', x: 345 + gX + cal.tableX, yTop: pageH - (538 + gY + cal.tableY), w: 225, h: 330, color: '#dc2626' }
+        ];
+
+        const activeSec = document.getElementById('calSectionSelect').value;
+        ctx.save();
+        ctx.scale(zoom, zoom);
+        for (const z of zones) {
+          const isSelected = activeSec === z.id || activeSec === 'global';
+          ctx.strokeStyle = z.color;
+          ctx.lineWidth = isSelected ? 1.8 : 0.9;
+          ctx.setLineDash(isSelected ? [] : [4, 3]);
+          ctx.strokeRect(z.x, z.yTop, z.w, z.h);
+          ctx.fillStyle = z.color;
+          ctx.font = 'bold 9px Sarabun, sans-serif';
+          ctx.fillText(z.label, z.x + 2, z.yTop - 2);
+        }
+        ctx.restore();
+      }
+    }
+
+    // Mouse Drag & Coordinate Readout on Calibration Canvas
+    (function setupCalibrationMouseEvents() {
+      window.addEventListener('DOMContentLoaded', () => {
+        const canvas = document.getElementById('calPreviewCanvas');
+        if (!canvas) return;
+
+        canvas.addEventListener('mousemove', (e) => {
+          const rect = canvas.getBoundingClientRect();
+          const zoom = Number(document.getElementById('calZoomSelect').value || 1.0);
+          const pdfX = ((e.clientX - rect.left) / zoom).toFixed(1);
+          const pdfY = (841.89 - (e.clientY - rect.top) / zoom).toFixed(1);
+          document.getElementById('cursorCoordReadout').textContent = `พิกัดเมาส์บนกระดาษ PDF: X = ${pdfX}, Y = ${pdfY}`;
+
+          if (!dragState.active) return;
+          const dx = (e.clientX - dragState.startMouseX) / zoom;
+          const dy = -(e.clientY - dragState.startMouseY) / zoom; // PDF Y increases upwards
+          const xKey = dragState.section === 'global' ? 'globalX' : `${dragState.section}X`;
+          const yKey = dragState.section === 'global' ? 'globalY' : `${dragState.section}Y`;
+          appState.calibration[xKey] = Number((dragState.initX + dx).toFixed(1));
+          appState.calibration[yKey] = Number((dragState.initY + dy).toFixed(1));
+          syncCalInputsFromState();
+        });
+
+        canvas.addEventListener('mousedown', (e) => {
+          const rect = canvas.getBoundingClientRect();
+          const zoom = Number(document.getElementById('calZoomSelect').value || 1.0);
+          const clickX = (e.clientX - rect.left) / zoom;
+          const clickYTop = (e.clientY - rect.top) / zoom;
+
+          const cal = appState.calibration;
+          const gX = Number(cal.globalX || 0);
+          const gY = Number(cal.globalY || 0);
+          const pageH = 841.89;
+
+          const zones = [
+            { id: 'taxId', x: 145 + gX + cal.taxIdX, yTop: pageH - (760 + gY + cal.taxIdY), w: 190, h: 20 },
+            { id: 'info', x: 25 + gX + cal.infoX, yTop: pageH - (720 + gY + cal.infoY), w: 315, h: 152 },
+            { id: 'month', x: 335 + gX + cal.monthX, yTop: pageH - (758 + gY + cal.monthY), w: 245, h: 132 },
+            { id: 'table', x: 345 + gX + cal.tableX, yTop: pageH - (538 + gY + cal.tableY), w: 225, h: 330 }
+          ];
+
+          let hitSec = document.getElementById('calSectionSelect').value;
+          for (const z of zones) {
+            if (clickX >= z.x && clickX <= z.x + z.w && clickYTop >= z.yTop && clickYTop <= z.yTop + z.h) {
+              hitSec = z.id;
+              document.getElementById('calSectionSelect').value = hitSec;
+              break;
+            }
+          }
+
+          const xKey = hitSec === 'global' ? 'globalX' : `${hitSec}X`;
+          const yKey = hitSec === 'global' ? 'globalY' : `${hitSec}Y`;
+          dragState = {
+            active: true,
+            section: hitSec,
+            startMouseX: e.clientX,
+            startMouseY: e.clientY,
+            initX: Number(cal[xKey] || 0),
+            initY: Number(cal[yKey] || 0)
+          };
+        });
+
+        window.addEventListener('mouseup', () => {
+          if (dragState.active) {
+            dragState.active = false;
+            renderCalibrationPreview();
+          }
+        });
+      });
+    })();
+
+    // --- State Mutation & Helpers ---
+    let __autoPushDebounceTimer = null;
+    let __lastAutoPushFingerprint = '';
+
+    function scheduleAutoSyncPush(delayMs = 900) {
+      if (centralSyncState.suppressAutoPush) return;
+      const url = String(centralSyncState.scriptUrl || '').trim();
+      if (!url) return;
+      if (__autoPushDebounceTimer) clearTimeout(__autoPushDebounceTimer);
+      __autoPushDebounceTimer = setTimeout(async () => {
+        if (centralSyncState.isSyncing || centralSyncState.pendingConflictData) return;
+        const snap = exportComparableSnapshot();
+        const fp = JSON.stringify({ caseKey: getActiveCaseKey(), snap });
+        if (fp === __lastAutoPushFingerprint) return;
+        __lastAutoPushFingerprint = fp;
+        await pushToCentralSheet(false);
+      }, delayMs);
+    }
+
+    let __casePullDebounceTimer = null;
+    function scheduleAutoPullByCaseKey(delayMs = 450) {
+      const url = String(centralSyncState.scriptUrl || '').trim();
+      if (!url) return;
+      if (__casePullDebounceTimer) clearTimeout(__casePullDebounceTimer);
+      __casePullDebounceTimer = setTimeout(async () => {
+        centralSyncState.revision = 0;
+        centralSyncState.pendingConflictData = null;
+        await pullFromCentralSheet(true);
+      }, delayMs);
+    }
+
+    function syncProfileFromInputs() {
+      const fullName = document.getElementById('taxpayerNameInput').value.trim();
+      const bizName = document.getElementById('businessNameInput').value.trim();
+      const branchEl = document.getElementById('branchInput');
+      appState.profile = {
+        taxId: document.getElementById('taxIdInput').value.trim(),
+        branchNo: branchEl ? branchEl.value.trim() : '',
+        taxpayerName: fullName,
+        authorizedSigner: fullName,
+        businessName: bizName,
+        businessType: document.getElementById('businessTypeInput').value.trim(),
+        address: document.getElementById('addressInput').value.trim(),
+        phone: document.getElementById('phoneInput').value.trim()
+      };
+      if (!centralSyncState.suppressAutoPush) {
+        if (!centralSyncState.caseKeyOverride && appState.profile.taxId && appState.profile.taxId.replace(/\D/g, '').length >= 10) {
+          scheduleAutoPullByCaseKey(400);
+        } else {
+          scheduleAutoSyncPush(900);
+        }
+      }
+    }
+
+    function syncInputsFromProfile() {
+      document.getElementById('taxIdInput').value = appState.profile.taxId || '';
+      if (document.getElementById('branchInput')) {
+        document.getElementById('branchInput').value = appState.profile.branchNo || '';
+      }
+      document.getElementById('taxpayerNameInput').value = appState.profile.taxpayerName || '';
+      if (document.getElementById('businessNameInput')) {
+        document.getElementById('businessNameInput').value = appState.profile.businessName || '';
+      }
+      document.getElementById('businessTypeInput').value = appState.profile.businessType || '';
+      document.getElementById('addressInput').value = appState.profile.address || '';
+      document.getElementById('phoneInput').value = appState.profile.phone || '';
+    }
+
+    function updateIncome(yearBE, month, channelId, rawVal) {
+      const yObj = appState.years.find(y => y.yearBE === yearBE);
+      const mObj = yObj?.months.find(m => m.month === month);
+      if (mObj) {
+        mObj.incomes[channelId] = Math.max(0, Number(rawVal || 0));
+        renderAll();
+      }
+    }
+
+    function toggleDeleteMonth(yearBE, month) {
+      const yObj = appState.years.find(y => y.yearBE === yearBE);
+      const mObj = yObj?.months.find(m => m.month === month);
+      if (mObj) {
+        mObj.deleted = !mObj.deleted;
+        renderAll();
+      }
+    }
+
+    function addPreviousYear() {
+      const minYear = Math.min(...appState.years.map(y => y.yearBE));
+      appState.years.unshift(createEmptyYear(minYear - 1));
+      renderAll();
+    }
+
+    function addNextYear() {
+      const maxYear = Math.max(...appState.years.map(y => y.yearBE));
+      appState.years.push(createEmptyYear(maxYear + 1));
+      renderAll();
+    }
+
+    function removeEdgeYear(edge) {
+      if (appState.years.length <= 1) {
+        showToast('ต้องมีปีภาษีอย่างน้อย 1 ปีในระบบ', 'warn');
+        return;
+      }
+      if (edge === 'first') appState.years.shift();
+      else appState.years.pop();
+      renderAll();
+    }
+
+    function addIncomeChannel() {
+      const id = 'ch_' + Date.now();
+      appState.channels.push({ id, name: `ช่องทางรายได้ ${appState.channels.length + 1}` });
+      for (const y of appState.years) {
+        for (const m of y.months) m.incomes[id] = 0;
+      }
+      renderAll();
+    }
+
+    function renameChannel(id, newName) {
+      const ch = appState.channels.find(c => c.id === id);
+      if (ch && newName.trim()) ch.name = newName.trim();
+    }
+
+    function removeChannel(id) {
+      if (appState.channels.length <= 1) return;
+      appState.channels = appState.channels.filter(c => c.id !== id);
+      renderAll();
+    }
+
+    function switchTab(tab) {
+      const isCalc = tab === 'calc';
+      document.getElementById('viewCalc').classList.toggle('hidden', !isCalc);
+      document.getElementById('viewSummary').classList.toggle('hidden', isCalc);
+      document.getElementById('tabBtnCalc').className = isCalc ? 'btn-primary font-bold px-4 py-2 text-sm cursor-pointer' : 'btn-outline font-bold px-4 py-2 text-sm cursor-pointer';
+      document.getElementById('tabBtnSummary').className = !isCalc ? 'btn-primary font-bold px-4 py-2 text-sm cursor-pointer' : 'btn-outline font-bold px-4 py-2 text-sm cursor-pointer';
+      if (!isCalc) renderSummaryTable(computeFullTaxSchedule());
+    }
+
+    function setTheme(themeClass) {
+      document.body.className = themeClass;
+      appState.theme = themeClass;
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    function showToast(msg, type = 'success') {
+      const el = document.getElementById('toastBanner');
+      if (!el) return;
+      const styles = {
+        success: 'bg-emerald-700 text-white border-emerald-900',
+        warn: 'bg-amber-500 text-slate-950 border-amber-700',
+        error: 'bg-rose-700 text-white border-rose-900'
+      };
+      el.className = `fixed bottom-4 right-4 z-50 max-w-md px-4 py-3 text-xs font-bold shadow-lg border ${styles[type] || styles.success}`;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 4500);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    // --- CSV Exports ---
+    function exportSummaryCSV() {
+      const schedule = computeFullTaxSchedule();
+      const lines = ['ปีภาษี(พ.ศ.),รายได้รวม,ฐานภาษีVAT,ภาษีVAT_7%,เบี้ยปรับ_200%,เงินเพิ่ม_1.5%,รวมต้องชำระทั้งหมด,กรณีงดเบี้ยปรับ'];
+      for (const y of schedule) {
+        const s = y.summary;
+        lines.push([y.yearBE, s.yearTotalIncome, s.yearTaxableBase, s.yearVat, s.yearPenalty, s.yearSurcharge, s.yearTotalPayable, s.yearTotalWaived].join(','));
+      }
+      downloadCSV('iVAT_Summary.csv', lines.join('\n'));
+    }
+
+    function exportMonthlyCSV() {
+      const list = getVATLiableMonthsList();
+      const lines = ['ปีภาษี(พ.ศ.),เดือน,รายได้ในเดือน,ฐานภาษีVAT,ภาษีVAT_7%,จำนวนเดือนเกินกำหนด,เบี้ยปรับ,เงินเพิ่ม,รวมต้องชำระ'];
+      for (const r of list) {
+        lines.push([r.yearBE, THAI_MONTHS[r.month - 1], r.monthIncome, r.taxableBase, r.vatAmount, r.lateMonths, r.penalty, r.surcharge, r.totalPayable].join(','));
+      }
+      downloadCSV('iVAT_Monthly_PP30.csv', lines.join('\n'));
+    }
+
+    function downloadCSV(filename, csvContent) {
+      const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function loadDemoData() {
+      appState.profile = {
+        taxId: '1309900123456',
+        branchNo: '00000',
+        taxpayerName: 'นายสมชาย ใจดี',
+        authorizedSigner: 'นายสมชาย ใจดี',
+        businessName: 'ร้านสมชายการค้าออนไลน์',
+        businessType: 'จำหน่ายสินค้าอุปโภคบริโภคและบริการออนไลน์',
+        address: 'เลขที่ 99/12 หมู่ 4 ซอยลาดพร้าว 71 ถนนลาดพร้าว แขวงสะพานสอง เขตวังทองหลาง กรุงเทพมหานคร 10310',
+        phone: '02-555-0199'
+      };
+      const y2569 = createEmptyYear(2569);
+      const demoMonthly = [220000, 240000, 260000, 280000, 310000, 350000, 290000, 350000, 0, 210000, 180000, 195000];
+      y2569.months.forEach((m, idx) => {
+        m.incomes.ch1 = demoMonthly[idx];
+        m.incomes.ch2 = idx >= 5 ? 25000 : 0;
+      });
+      appState.years = [y2569];
+      syncInputsFromProfile();
+      renderAll();
+    }
+
+    function resetBlankRecord() {
+      appState.profile = { taxId: '', branchNo: '', taxpayerName: '', authorizedSigner: '', businessName: '', businessType: '', address: '', phone: '' };
+      appState.years = [createEmptyYear(2569)];
+      syncInputsFromProfile();
+      renderAll();
+    }
+
+    let __autoDriveSyncStarted = false;
+    async function triggerAutoSyncPP30FromDrive() {
+      if (__autoDriveSyncStarted) return;
+      __autoDriveSyncStarted = true;
+      await fetchPP30FromDriveScript(DEFAULT_DRIVE_SCRIPT_URL, true);
+    }
+
+    async function initAppOnce() {
+      if (window.__iVatInitialized) return;
+      window.__iVatInitialized = true;
+
+      const idbTemplate = await loadTemplateFromIDB();
+      if (idbTemplate) {
+        templatePdfBytes = new Uint8Array(idbTemplate);
+        updateTemplateBadge(true, 'ฐานข้อมูลเครื่อง (IndexedDB)');
+      }
+      initCalcDateDropdowns();
+      syncInputsFromProfile();
+      renderAll();
+
+      // ซิงก์แบบ ภ.พ.30 จาก Google Drive ทันทีที่เปิดหน้าเว็บ
+      triggerAutoSyncPP30FromDrive();
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initAppOnce, { once: true });
+    } else {
+      initAppOnce();
+    }
+
+    // --- Central Database Sync (Google Sheets via Google Apps Script) with Optimistic Version Control ---
+    const CENTRAL_CONFIG_STORAGE_KEY = 'iVAT_central_sync_config_v1';
+    const CLIENT_DEVICE_STORAGE_KEY = 'iVAT_client_device_id_v1';
+    const DEFAULT_CENTRAL_SHEET_SCRIPT_URL = '';
+
+    let centralSyncState = {
+      scriptUrl: DEFAULT_CENTRAL_SHEET_SCRIPT_URL,
+      caseKeyOverride: '',
+      revision: 0,
+      lastServerUpdatedAt: '',
+      lastSyncedAt: '',
+      autoSync: true,
+      isSyncing: false,
+      pendingConflictData: null,
+      suppressAutoPush: false,
+      hasShownConfigNotice: false
+    };
+
+    function getClientDeviceId() {
+      let devId = localStorage.getItem(CLIENT_DEVICE_STORAGE_KEY);
+      if (!devId) {
+        const rand = Math.random().toString(36).slice(2, 7).toUpperCase();
+        devId = `DEV-${rand}`;
+        localStorage.setItem(CLIENT_DEVICE_STORAGE_KEY, devId);
+      }
+      return devId;
+    }
+
+    function getActiveCaseKey() {
+      syncProfileFromInputs();
+      const customKey = String(centralSyncState.caseKeyOverride || '').trim();
+      if (customKey) return customKey;
+      const cleanTaxId = String(appState.profile.taxId || '').replace(/\D/g, '');
+      const cleanBranch = String(appState.profile.branchNo || '').replace(/\D/g, '') || '00000';
+      if (cleanTaxId) return `${cleanTaxId}_${cleanBranch}`;
+      return 'DEFAULT_CASE';
+    }
+
+    function loadCentralSyncConfig() {
+      try {
+        const raw = localStorage.getItem(CENTRAL_CONFIG_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const savedUrl = String(parsed.scriptUrl || '').trim();
+          // Avoid accidentally pointing central sheet sync at the PDF template script URL unless explicitly set by user
+          centralSyncState.scriptUrl = (savedUrl && savedUrl !== DEFAULT_DRIVE_SCRIPT_URL) ? savedUrl : DEFAULT_CENTRAL_SHEET_SCRIPT_URL;
+          centralSyncState.caseKeyOverride = String(parsed.caseKeyOverride || '');
+          centralSyncState.autoSync = parsed.autoSync === undefined ? true : Boolean(parsed.autoSync);
+        } else {
+          centralSyncState.scriptUrl = DEFAULT_CENTRAL_SHEET_SCRIPT_URL;
+          centralSyncState.autoSync = true;
+        }
+      } catch (e) { console.warn('Load central sync config failed:', e); }
+    }
+
+    function saveCentralSyncConfig() {
+      try {
+        localStorage.setItem(CENTRAL_CONFIG_STORAGE_KEY, JSON.stringify({
+          scriptUrl: centralSyncState.scriptUrl,
+          caseKeyOverride: centralSyncState.caseKeyOverride,
+          autoSync: centralSyncState.autoSync
+        }));
+      } catch (e) { console.warn('Save central sync config failed:', e); }
+    }
+
+    function syncCentralSyncUI() {
+      const urlEl = document.getElementById('centralSheetUrlInput');
+      const keyEl = document.getElementById('centralCaseKeyInput');
+      const devEl = document.getElementById('clientDeviceIdLabel');
+      const lastEl = document.getElementById('lastSyncedAtLabel');
+      const revEl = document.getElementById('syncRevBadge');
+      const autoBtn = document.getElementById('btnCentralAutoPoll');
+      const badgeEl = document.getElementById('syncStatusBadge');
+
+      if (urlEl && document.activeElement !== urlEl) {
+        urlEl.value = centralSyncState.scriptUrl || '';
+      }
+      if (keyEl && document.activeElement !== keyEl) {
+        keyEl.value = centralSyncState.caseKeyOverride || '';
+      }
+      if (devEl) devEl.textContent = getClientDeviceId();
+      if (lastEl) lastEl.textContent = centralSyncState.lastSyncedAt || 'ยังไม่เคยซิงก์';
+      if (revEl) revEl.textContent = `Rev: #${Number(centralSyncState.revision || 0)}`;
+      if (autoBtn) {
+        autoBtn.textContent = centralSyncState.autoSync ? 'Auto-Sync: เปิด (15วิ)' : 'Auto-Sync: ปิด';
+      }
+
+      if (badgeEl) {
+        if (!centralSyncState.scriptUrl) {
+          badgeEl.className = 'px-2.5 py-1 bg-slate-100 text-slate-800 border border-slate-300 font-bold';
+          badgeEl.textContent = 'สถานะ: พร้อมใช้งานในเครื่อง (ยังไม่ได้ตั้งค่า URL ชีตกลาง)';
+        } else if (centralSyncState.isSyncing) {
+          badgeEl.className = 'px-2.5 py-1 bg-blue-100 text-blue-900 border border-blue-300 font-bold';
+          badgeEl.textContent = 'สถานะ: กำลังซิงก์ข้อมูลกับชีตกลาง...';
+        } else if (centralSyncState.pendingConflictData) {
+          badgeEl.className = 'px-2.5 py-1 bg-rose-100 text-rose-900 border border-rose-400 font-bold';
+          badgeEl.textContent = 'สถานะ: พบเวอร์ชันใหม่กว่าบนชีตกลาง (รอเลือกวิธีบันทึก)';
+        } else {
+          badgeEl.className = 'px-2.5 py-1 bg-emerald-100 text-emerald-900 border border-emerald-400 font-bold';
+          badgeEl.textContent = `สถานะ: เชื่อมต่อชีตกลางแล้ว (เคส: ${getActiveCaseKey()})`;
+        }
+      }
+    }
+
+    function onCentralUrlChange(val) {
+      centralSyncState.scriptUrl = String(val || '').trim();
+      centralSyncState.revision = 0;
+      centralSyncState.pendingConflictData = null;
+      saveCentralSyncConfig();
+      syncCentralSyncUI();
+      if (centralSyncState.scriptUrl) {
+        pullFromCentralSheet(true);
+      }
+    }
+
+    function onCentralCaseKeyChange(val) {
+      centralSyncState.caseKeyOverride = String(val || '').trim();
+      centralSyncState.revision = 0;
+      centralSyncState.pendingConflictData = null;
+      saveCentralSyncConfig();
+      syncCentralSyncUI();
+      if (centralSyncState.scriptUrl) {
+        pullFromCentralSheet(true);
+      }
+    }
+
+    function exportComparableSnapshot() {
+      syncProfileFromInputs();
+      return {
+        theme: appState.theme,
+        calcDate: appState.calcDate,
+        profile: appState.profile,
+        channels: appState.channels,
+        years: appState.years
+      };
+    }
+
+    function applyCentralSnapshot(recordObj) {
+      if (!recordObj || typeof recordObj !== 'object') return;
+      const data = recordObj.payload && typeof recordObj.payload === 'object' ? recordObj.payload : recordObj;
+      if (data.theme) {
+        appState.theme = data.theme;
+        document.body.className = data.theme;
+      }
+      if (data.calcDate && typeof data.calcDate === 'object') {
+        appState.calcDate = {
+          day: Number(data.calcDate.day || 1),
+          month: Number(data.calcDate.month || 12),
+          yearBE: Number(data.calcDate.yearBE || 2569)
+        };
+        syncCalcDateUI();
+      }
+      if (data.profile && typeof data.profile === 'object') {
+        appState.profile = {
+          taxId: String(data.profile.taxId || ''),
+          branchNo: String(data.profile.branchNo || ''),
+          taxpayerName: String(data.profile.taxpayerName || ''),
+          authorizedSigner: String(data.profile.authorizedSigner || data.profile.taxpayerName || ''),
+          businessName: String(data.profile.businessName || ''),
+          businessType: String(data.profile.businessType || ''),
+          address: String(data.profile.address || ''),
+          phone: String(data.profile.phone || '')
+        };
+        syncInputsFromProfile();
+      }
+      if (Array.isArray(data.channels) && data.channels.length > 0) {
+        appState.channels = data.channels;
+      }
+      if (Array.isArray(data.years) && data.years.length > 0) {
+        appState.years = data.years;
+      }
+      centralSyncState.revision = Number(recordObj.revision || centralSyncState.revision || 0);
+      centralSyncState.lastServerUpdatedAt = String(recordObj.updatedAt || '');
+      centralSyncState.lastSyncedAt = new Date().toLocaleTimeString('th-TH');
+      centralSyncState.pendingConflictData = null;
+      centralSyncState.suppressAutoPush = true;
+      try {
+        const snap = exportComparableSnapshot();
+        __lastAutoPushFingerprint = JSON.stringify({ caseKey: getActiveCaseKey(), snap });
+        renderAll();
+        syncCentralSyncUI();
+      } finally {
+        centralSyncState.suppressAutoPush = false;
+      }
+    }
+
+    async function parseCentralResponseJson(res) {
+      const text = await res.text();
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}${text ? ': ' + text.slice(0, 140) : ''}`);
+      }
+      const trimmed = String(text || '').trim();
+      if (!trimmed) {
+        throw new Error('เซิร์ฟเวอร์ส่งค่าว่างกลับมา');
+      }
+      if (trimmed.startsWith('<!DOCTYPE') || trimmed.startsWith('<html') || trimmed.includes('accounts.google.com')) {
+        throw new Error('URL ของ Apps Script ยังไม่ได้ตั้งค่าสิทธิ์เป็น Anyone หรือยังไม่ได้ Deploy เป็น Web App');
+      }
+      try {
+        return JSON.parse(trimmed);
+      } catch (e) {
+        throw new Error('รูปแบบคำตอบจาก Apps Script ไม่ใช่ JSON');
+      }
+    }
+
+    function sendViaHiddenFormFallback(url, bodyPayload) {
+      return new Promise((resolve) => {
+        try {
+          const iframeName = 'ivat_central_sync_frame_' + Date.now();
+          const iframe = document.createElement('iframe');
+          iframe.name = iframeName;
+          iframe.style.display = 'none';
+          document.body.appendChild(iframe);
+
+          const form = document.createElement('form');
+          form.method = 'POST';
+          form.action = url;
+          form.target = iframeName;
+          form.style.display = 'none';
+
+          const input = document.createElement('input');
+          input.type = 'hidden';
+          input.name = 'payload';
+          input.value = JSON.stringify(bodyPayload);
+          form.appendChild(input);
+
+          document.body.appendChild(form);
+          form.submit();
+
+          setTimeout(() => {
+            try { document.body.removeChild(form); } catch (_) {}
+            try { document.body.removeChild(iframe); } catch (_) {}
+            resolve(true);
+          }, 1200);
+        } catch (_) {
+          resolve(false);
+        }
+      });
+    }
+
+    async function pullFromCentralSheet(silent = false) {
+      const url = String(centralSyncState.scriptUrl || '').trim();
+      if (!url) {
+        if (!silent) showToast('โหมดออฟไลน์พร้อมใช้งาน (หากต้องการซิงก์ชีตกลางให้ระบุ URL ของ Google Apps Script)', 'warn');
+        return null;
+      }
+      const caseKey = encodeURIComponent(getActiveCaseKey());
+      const sep = url.includes('?') ? '&' : '?';
+      const reqUrl = `${url}${sep}action=getCase&caseKey=${caseKey}&_t=${Date.now()}`;
+
+      centralSyncState.isSyncing = true;
+      syncCentralSyncUI();
+      try {
+        const res = await fetch(reqUrl, { method: 'GET', cache: 'no-store', redirect: 'follow' });
+        const json = await parseCentralResponseJson(res);
+        if (!json.ok) {
+          throw new Error(json.error || 'การอ่านข้อมูลจากชีตกลางไม่สำเร็จ');
+        }
+
+        if (json.found && json.record) {
+          const remoteRev = Number(json.record.revision || 0);
+          if (!silent || remoteRev > Number(centralSyncState.revision || 0)) {
+            applyCentralSnapshot(json.record);
+            if (!silent) {
+              showToast(`ดึงข้อมูลเคส "${json.record.caseKey}" (Rev #${remoteRev}) สำเร็จแล้ว`, 'success');
+            }
+          }
+          return json.record;
+        } else {
+          centralSyncState.lastSyncedAt = new Date().toLocaleTimeString('th-TH');
+          if (!silent) {
+            showToast(`ยังไม่พบข้อมูลเคส "${getActiveCaseKey()}" บนชีตกลาง ระบบจะสร้างบันทึกใหม่เมื่อมีการบันทึกข้อมูล`, 'warn');
+          }
+          return null;
+        }
+      } catch (err) {
+        if (!silent) {
+          showToast('ดึงข้อมูลจากชีตกลางไม่สำเร็จ: ' + err.message, 'error');
+        }
+        return null;
+      } finally {
+        centralSyncState.isSyncing = false;
+        syncCentralSyncUI();
+      }
+    }
+
+    async function pushToCentralSheet(forceOverwrite = false) {
+      const url = String(centralSyncState.scriptUrl || '').trim();
+      if (!url) {
+        // When no central sheet URL is configured yet, keep local state working smoothly without error toast
+        syncCentralSyncUI();
+        return true;
+      }
+
+      const caseKey = getActiveCaseKey();
+      const deviceId = getClientDeviceId();
+      const snapshot = exportComparableSnapshot();
+
+      centralSyncState.isSyncing = true;
+      syncCentralSyncUI();
+      try {
+        const bodyPayload = {
+          action: 'saveCase',
+          caseKey,
+          deviceId,
+          expectedRevision: Number(centralSyncState.revision || 0),
+          forceOverwrite: Boolean(forceOverwrite),
+          payload: snapshot
+        };
+
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          redirect: 'follow',
+          body: JSON.stringify(bodyPayload)
+        });
+        const json = await parseCentralResponseJson(res);
+
+        if (json.conflict) {
+          centralSyncState.pendingConflictData = json.latestRecord || null;
+          openConflictModal(json.latestRecord);
+          showToast('ตรวจพบว่ามีเครื่องอื่นบันทึกข้อมูลเวอร์ชันใหม่กว่าไปแล้ว ระบบจึงหยุดการเขียนทับอัตโนมัติ', 'warn');
+          return false;
+        }
+
+        if (!json.ok) {
+          throw new Error(json.error || 'บันทึกข้อมูลลงชีตกลางไม่สำเร็จ');
+        }
+
+        centralSyncState.revision = Number(json.revision || (centralSyncState.revision + 1));
+        centralSyncState.lastServerUpdatedAt = String(json.updatedAt || new Date().toISOString());
+        centralSyncState.lastSyncedAt = new Date().toLocaleTimeString('th-TH');
+        centralSyncState.pendingConflictData = null;
+        __lastAutoPushFingerprint = JSON.stringify({ caseKey, snap: snapshot });
+        showToast(`บันทึกลงชีตกลางสำเร็จ (เคส: ${caseKey} · Rev #${centralSyncState.revision})`, 'success');
+        return true;
+      } catch (err) {
+        const errText = String(err && err.message ? err.message : err);
+        if (errText.includes('Failed to fetch') || errText.includes('NetworkError') || errText.includes('CORS')) {
+          const sentFallback = await sendViaHiddenFormFallback(url, {
+            action: 'saveCase',
+            caseKey,
+            deviceId,
+            expectedRevision: Number(centralSyncState.revision || 0),
+            forceOverwrite: true,
+            payload: snapshot
+          });
+          if (sentFallback) {
+            centralSyncState.revision = Number(centralSyncState.revision || 0) + 1;
+            centralSyncState.lastSyncedAt = new Date().toLocaleTimeString('th-TH');
+            __lastAutoPushFingerprint = JSON.stringify({ caseKey, snap: snapshot });
+            showToast(`ส่งข้อมูลบันทึกลงชีตกลางเรียบร้อยแล้ว (เคส: ${caseKey})`, 'success');
+            return true;
+          }
+        }
+        showToast('บันทึกชีตกลางไม่สำเร็จ: ' + errText, 'error');
+        return false;
+      } finally {
+        centralSyncState.isSyncing = false;
+        syncCentralSyncUI();
+      }
+    }
+
+    function openConflictModal(latestRecord) {
+      const modal = document.getElementById('conflictModal');
+      const infoEl = document.getElementById('conflictDetailText');
+      if (infoEl) {
+        const rev = latestRecord?.revision ?? '?';
+        const byDev = latestRecord?.updatedBy || 'เครื่องอื่น';
+        const atTime = latestRecord?.updatedAt || '-';
+        infoEl.textContent = `เวอร์ชันล่าสุดบนชีตกลางคือ Rev #${rev} โดย ${byDev} (เวลา ${atTime}) ข้อมูลที่คุณกำลังแก้ไขอาจเก่ากว่าเวอร์ชันปัจจุบัน`;
+      }
+      if (modal) modal.classList.add('open');
+    }
+
+    function resolveConflictUseServer() {
+      const latest = centralSyncState.pendingConflictData;
+      closeModal('conflictModal');
+      if (latest) {
+        applyCentralSnapshot(latest);
+        showToast('โหลดข้อมูลเวอร์ชันล่าสุดจากชีตกลางมาใช้งานเรียบร้อยแล้ว', 'success');
+      } else {
+        pullFromCentralSheet(false);
+      }
+    }
+
+    function resolveConflictForceMine() {
+      closeModal('conflictModal');
+      pushToCentralSheet(true);
+    }
+
+    let __centralPollTimer = null;
+    function toggleCentralAutoSync() {
+      if (!centralSyncState.scriptUrl && !centralSyncState.autoSync) {
+        showToast('กรุณากรอก URL ของ Google Apps Script ก่อนเปิด Auto-Sync', 'warn');
+        return;
+      }
+      centralSyncState.autoSync = !centralSyncState.autoSync;
+      saveCentralSyncConfig();
+      syncCentralSyncUI();
+      configureCentralPollTimer();
+      showToast(centralSyncState.autoSync ? 'เปิด Auto-Sync ตรวจเช็กเวอร์ชันใหม่ทุก 15 วินาทีแล้ว' : 'ปิด Auto-Sync แล้ว', 'success');
+    }
+
+    function configureCentralPollTimer() {
+      if (__centralPollTimer) {
+        clearInterval(__centralPollTimer);
+        __centralPollTimer = null;
+      }
+      if (centralSyncState.autoSync && centralSyncState.scriptUrl) {
+        __centralPollTimer = setInterval(() => {
+          if (!centralSyncState.isSyncing && !centralSyncState.pendingConflictData) {
+            pullFromCentralSheet(true);
+          }
+        }, 15000);
+      }
+    }
+
+    function getAppsScriptCentralTemplateCode() {
+      return `const SHEET_NAME = 'iVAT_Cases';
+const LOG_SHEET_NAME = 'iVAT_Audit_Log';
+
+function doGet(e) {
+  try {
+    const action = (e && e.parameter && e.parameter.action) || '';
+    if (action === 'getCase') {
+      const caseKey = String((e.parameter && e.parameter.caseKey) || '').trim();
+      if (!caseKey) return jsonOut({ ok: false, error: 'Missing caseKey' });
+      const sheet = getOrCreateCaseSheet_();
+      const rec = findCaseRecord_(sheet, caseKey);
+      return jsonOut({ ok: true, found: Boolean(rec), record: rec });
+    }
+    return jsonOut({ ok: true, service: 'iVAT Central Sheet API' });
+  } catch (err) {
+    return jsonOut({ ok: false, error: err.message });
+  }
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    let raw = (e && e.postData && e.postData.contents) || '';
+    if (!raw && e && e.parameter && e.parameter.payload) {
+      raw = e.parameter.payload;
+    }
+    const body = JSON.parse(raw || '{}');
+    const action = body.action || 'saveCase';
+    if (action !== 'saveCase') {
+      return jsonOut({ ok: false, error: 'Unsupported action' });
+    }
+
+    const caseKey = String(body.caseKey || '').trim();
+    if (!caseKey) return jsonOut({ ok: false, error: 'Missing caseKey' });
+
+    const deviceId = String(body.deviceId || 'UNKNOWN');
+    const expectedRevision = Number(body.expectedRevision || 0);
+    const forceOverwrite = Boolean(body.forceOverwrite);
+    const payload = body.payload || {};
+
+    const sheet = getOrCreateCaseSheet_();
+    const existing = findCaseRecord_(sheet, caseKey);
+    const currentRev = existing ? Number(existing.revision || 0) : 0;
+
+    if (existing && !forceOverwrite && expectedRevision !== currentRev) {
+      return jsonOut({
+        ok: false,
+        conflict: true,
+        latestRecord: existing
+      });
+    }
+
+    const nextRevision = currentRev + 1;
+    const nowIso = new Date().toISOString();
+    const payloadJson = JSON.stringify(payload);
+
+    if (existing) {
+      sheet.getRange(existing.rowIndex, 1, 1, 5).setValues([[
+        caseKey,
+        nextRevision,
+        deviceId,
+        nowIso,
+        payloadJson
+      ]]);
+    } else {
+      sheet.appendRow([caseKey, nextRevision, deviceId, nowIso, payloadJson]);
+    }
+
+    appendAuditLog_(caseKey, nextRevision, deviceId, nowIso, forceOverwrite ? 'FORCE_OVERWRITE' : 'SAVE');
+
+    return jsonOut({
+      ok: true,
+      caseKey,
+      revision: nextRevision,
+      updatedBy: deviceId,
+      updatedAt: nowIso
+    });
+  } catch (err) {
+    return jsonOut({ ok: false, error: err.message });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function getOrCreateCaseSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) {
+    throw new Error('ไม่พบไฟล์ Google Sheets ที่ผูกอยู่กับสคริปต์นี้');
+  }
+  let sh = ss.getSheetByName(SHEET_NAME);
+  if (!sh) {
+    sh = ss.insertSheet(SHEET_NAME);
+    sh.appendRow(['caseKey', 'revision', 'updatedBy', 'updatedAt', 'payloadJson']);
+  }
+  return sh;
+}
+
+function findCaseRecord_(sheet, caseKey) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return null;
+  const rows = sheet.getRange(2, 1, lastRow - 1, 5).getValues();
+  for (let i = 0; i < rows.length; i++) {
+    if (String(rows[i][0]).trim() === caseKey) {
+      let parsedPayload = {};
+      try { parsedPayload = JSON.parse(rows[i][4] || '{}'); } catch (e) {}
+      return {
+        rowIndex: i + 2,
+        caseKey: String(rows[i][0]),
+        revision: Number(rows[i][1] || 0),
+        updatedBy: String(rows[i][2] || ''),
+        updatedAt: String(rows[i][3] || ''),
+        payload: parsedPayload
+      };
+    }
+  }
+  return null;
+}
+
+function appendAuditLog_(caseKey, revision, deviceId, updatedAt, mode) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) return;
+  let logSh = ss.getSheetByName(LOG_SHEET_NAME);
+  if (!logSh) {
+    logSh = ss.insertSheet(LOG_SHEET_NAME);
+    logSh.appendRow(['updatedAt', 'caseKey', 'revision', 'deviceId', 'mode']);
+  }
+  logSh.appendRow([updatedAt, caseKey, revision, deviceId, mode]);
+}
+
+function jsonOut(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}`;
+    }
+
+    function openAppsScriptSetupModal() {
+      const codeEl = document.getElementById('appsScriptCodeTextarea');
+      if (codeEl) codeEl.value = getAppsScriptCentralTemplateCode();
+      document.getElementById('appsScriptSetupModal').classList.add('open');
+    }
+
+    function copyAppsScriptCode() {
+      const codeEl = document.getElementById('appsScriptCodeTextarea');
+      if (!codeEl) return;
+      codeEl.select();
+      document.execCommand('copy');
+      showToast('คัดลอกโค้ด Google Apps Script สำหรับชีตกลางเรียบร้อยแล้ว', 'success');
+    }
+
+    const __origInitAppOnce = initAppOnce;
+    initAppOnce = async function() {
+      centralSyncState.suppressAutoPush = true;
+      try {
+        loadCentralSyncConfig();
+        syncCentralSyncUI();
+        await __origInitAppOnce();
+        syncCentralSyncUI();
+        configureCentralPollTimer();
+      } finally {
+        centralSyncState.suppressAutoPush = false;
+      }
+      if (centralSyncState.scriptUrl) {
+        await pullFromCentralSheet(true);
+      }
+    };
+
+    window.addEventListener('load', () => {
+      initAppOnce();
+      triggerAutoSyncPP30FromDrive();
+    }, { once: true });
+  </script>
+  
+  <!-- MODAL 5: Stacked All-Months PP.30 Front-Page Preview -->
+  <div id="batchPreviewModal" class="modal-backdrop">
+    <div class="card-box w-full max-w-5xl max-h-[94vh] flex flex-col">
+      <div class="app-header px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 id="batchPreviewTitle" class="font-bold text-base">แบบแสดงรายการภาษีมูลค่าเพิ่ม (ภ.พ.30) รวมทุกเดือน (เฉพาะหน้าแรกเรียงต่อกัน)</h3>
+          <p class="text-xs text-blue-100">ตัดหน้าคำแนะนำด้านหลังออกแล้ว และรวมทุกเดือนที่เข้าเกณฑ์เรียงต่อกันในไฟล์ PDF เดียว</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="generateAllPP30Batch()" class="bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-bold px-3 py-1.5 border border-emerald-600 cursor-pointer">ดาวน์โหลดไฟล์รวมอีกครั้ง</button>
+          <button onclick="closeModal('batchPreviewModal')" class="bg-rose-600 text-white text-xs font-bold px-3 py-1.5 cursor-pointer">ปิดหน้าต่าง</button>
+        </div>
+      </div>
+      <div id="batchPreviewBody" class="p-4 overflow-y-auto bg-slate-200 space-y-4 flex flex-col items-center"></div>
+    </div>
+  </div>
+
+
+  <!-- MODAL 6: Central Sheet Concurrency Conflict Guard -->
+  <div id="conflictModal" class="modal-backdrop">
+    <div class="card-box w-full max-w-lg flex flex-col">
+      <div class="app-header px-4 py-3 flex items-center justify-between">
+        <h3 class="font-bold text-base">ตรวจพบการแก้ไขข้อมูลซ้อนกันบนชีตกลาง</h3>
+        <button onclick="closeModal('conflictModal')" class="bg-rose-600 text-white text-xs font-bold px-2.5 py-1 cursor-pointer">ปิด</button>
+      </div>
+      <div class="p-4 space-y-3 text-xs">
+        <p id="conflictDetailText" class="font-semibold text-rose-900 bg-rose-50 border border-rose-200 p-3"></p>
+        <p class="text-slate-600">เพื่อป้องกันไม่ให้ข้อมูลของอีกเครื่องถูกเขียนทับโดยไม่ตั้งใจ คุณสามารถเลือกวิธีดำเนินการได้ดังนี้:</p>
+        <div class="flex flex-wrap justify-end gap-2 pt-2">
+          <button onclick="resolveConflictUseServer()" class="btn-primary font-bold px-3 py-2 cursor-pointer">
+            ดึงข้อมูลล่าสุดจากชีตกลาง (ยกเลิกร่างเครื่องนี้)
+          </button>
+          <button onclick="resolveConflictForceMine()" class="bg-amber-600 hover:bg-amber-500 text-white font-bold px-3 py-2 border border-amber-700 cursor-pointer">
+            ยืนยันทับด้วยข้อมูลเครื่องนี้ (Force Save)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 7: Google Apps Script Central Database Code -->
+  <div id="appsScriptSetupModal" class="modal-backdrop">
+    <div class="card-box w-full max-w-4xl max-h-[92vh] flex flex-col">
+      <div class="app-header px-4 py-3 flex items-center justify-between gap-2">
+        <div>
+          <h3 class="font-bold text-base">โค้ด Google Apps Script สำหรับฐานข้อมูลกลาง (Google Sheets)</h3>
+          <p class="text-xs text-blue-100">วางโค้ดนี้ใน Google Sheets → Extensions → Apps Script แล้ว Deploy เป็น Web App (Execute as: Me, Who has access: Anyone)</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="copyAppsScriptCode()" class="bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-bold px-3 py-1.5 cursor-pointer">คัดลอกโค้ด</button>
+          <button onclick="closeModal('appsScriptSetupModal')" class="bg-rose-600 text-white text-xs font-bold px-3 py-1.5 cursor-pointer">ปิด</button>
+        </div>
+      </div>
+      <div class="p-4 overflow-y-auto space-y-2 text-xs">
+        <div class="sub-panel p-2.5">
+          ระบบใช้ <b>LockService</b> ร่วมกับเลขเวอร์ชัน (<b>revision</b>) เพื่อบล็อกการบันทึกทับกันเมื่อมีผู้ใช้งานเปิดเคสเดียวกันพร้อมกัน และบันทึกประวัติลงชีต <b>iVAT_Audit_Log</b> อัตโนมัติ
+        </div>
+        <textarea id="appsScriptCodeTextarea" rows="20" readonly class="input-box font-mono text-[11px] bg-slate-50"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastBanner" class="fixed bottom-4 right-4 z-50 hidden max-w-md px-4 py-3 text-xs font-bold shadow-lg border"></div>
+</body>
+</html>
